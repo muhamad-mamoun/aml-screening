@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: aml-screening-solr-initialization
+  labels:
+    app.kubernetes.io/name: aml-screening-solr-initialization
+spec:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: aml-screening-solr-initialization
+    spec:
+      restartPolicy: OnFailure
+      tolerations:
+      - key: workload.sas.com/class
+        operator: Equal
+        value: aml-screening
+        effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: workload.sas.com/class
+                operator: In
+                values:
+                - aml-screening
+      imagePullSecrets:
+      - name: aml-screening-image-pull-secret
+      containers:
+      - name: solr-initialization
+        image: solr-server
+        imagePullPolicy: IfNotPresent
+        command:
+        - /opt/solr/amlhome/bin/init-solr.sh
+        envFrom:
+        - configMapRef:
+            name: aml-screening-solr-initialization-config
+        - secretRef:
+            name: aml-screening-solr-server-secret
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false

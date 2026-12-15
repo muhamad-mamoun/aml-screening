@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: aml-screening-offline-notifier
+  labels:
+    app.kubernetes.io/name: aml-screening-offline-notifier
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: aml-screening-offline-notifier
+  ports:
+  - name: http
+    port: 8186
+    targetPort: http
+    protocol: TCP

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: aml-screening-swift-notifier
+  labels:
+    app.kubernetes.io/name: aml-screening-swift-notifier
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: aml-screening-swift-notifier
+  ports:
+  - name: http
+    port: 8088
+    targetPort: http
+    protocol: TCP

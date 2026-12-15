@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: aml-screening-zookeeper-server
+  labels:
+    app.kubernetes.io/name: aml-screening-zookeeper-server
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: aml-screening-zookeeper-server
+  ports:
+  - name: client
+    port: 2181
+    targetPort: client
+    protocol: TCP

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: aml-screening-batch-screening
+  labels:
+    app.kubernetes.io/name: aml-screening-batch-screening
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: aml-screening-batch-screening
+  ports:
+  - name: http
+    port: 8184
+    targetPort: http
+    protocol: TCP

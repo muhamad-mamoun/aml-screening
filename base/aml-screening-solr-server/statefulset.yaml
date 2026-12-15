@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: aml-screening-solr-server
+  labels:
+    app.kubernetes.io/name: aml-screening-solr-server
+spec:
+  serviceName: aml-screening-solr-server
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: aml-screening-solr-server
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: aml-screening-solr-server
+    spec:
+      tolerations:
+      - key: workload.sas.com/class
+        operator: Equal
+        value: aml-screening
+        effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: workload.sas.com/class
+                operator: In
+                values:
+                - aml-screening
+      securityContext:
+        fsGroup: 8983
+        fsGroupChangePolicy: OnRootMismatch
+      imagePullSecrets:
+      - name: aml-screening-image-pull-secret
+      containers:
+      - name: solr-server
+        image: solr-server
+        imagePullPolicy: IfNotPresent
+        command:
+        - docker-entrypoint.sh
+        - solr-foreground
+        envFrom:
+        - configMapRef:
+            name: aml-screening-solr-server-config
+        ports:
+        - name: http
+          containerPort: 8983
+          protocol: TCP
+        resources:
+          requests:
+            cpu: 500m
+            memory: 2Gi
+          limits:
+            cpu: 2
+            memory: 4Gi
+        startupProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 30
+        readinessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 20
+          timeoutSeconds: 2
+          failureThreshold: 3
+        securityContext:
+          allowPrivilegeEscalation: false
+        volumeMounts:
+        - name: data
+          mountPath: /var/solr
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+      labels:
+        app.kubernetes.io/name: aml-screening-solr-server
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 20Gi

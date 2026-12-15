@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aml-screening-zookeeper-server-config
+  labels:
+    app.kubernetes.io/name: aml-screening-zookeeper-server
+data:
+  ZOO_DATA_DIR: /data
+  ZOO_DATA_LOG_DIR: /data
+  ZOO_TICK_TIME: "2000"
+  ZOO_INIT_LIMIT: "10"
+  ZOO_SYNC_LIMIT: "5"
+  ZOO_AUTOPURGE_PURGEINTERVAL: "24"
+  ZOO_AUTOPURGE_SNAPRETAINCOUNT: "3"
+  ZOO_ADMINSERVER_ENABLED: "false"
+  ZOO_4LW_COMMANDS_WHITELIST: mntr,conf,ruok
+  ZK_SERVER_HEAP: "512"

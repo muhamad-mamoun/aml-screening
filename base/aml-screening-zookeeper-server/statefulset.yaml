@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: aml-screening-zookeeper-server
+  labels:
+    app.kubernetes.io/name: aml-screening-zookeeper-server
+spec:
+  serviceName: aml-screening-zookeeper-server
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: aml-screening-zookeeper-server
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: aml-screening-zookeeper-server
+    spec:
+      tolerations:
+      - key: workload.sas.com/class
+        operator: Equal
+        value: aml-screening
+        effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: workload.sas.com/class
+                operator: In
+                values:
+                - aml-screening
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      imagePullSecrets:
+      - name: aml-screening-image-pull-secret
+      containers:
+      - name: zookeeper-server
+        image: zookeeper-server
+        imagePullPolicy: IfNotPresent
+        envFrom:
+        - configMapRef:
+            name: aml-screening-zookeeper-server-config
+        ports:
+        - name: client
+          containerPort: 2181
+          protocol: TCP
+        resources:
+          requests:
+            cpu: 250m
+            memory: 1Gi
+          limits:
+            cpu: 1
+            memory: 2Gi
+        startupProbe:
+          tcpSocket:
+            port: client
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 30
+        readinessProbe:
+          tcpSocket:
+            port: client
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: client
+          periodSeconds: 20
+          timeoutSeconds: 2
+          failureThreshold: 3
+        securityContext:
+          allowPrivilegeEscalation: false
+        volumeMounts:
+        - name: data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+      labels:
+        app.kubernetes.io/name: aml-screening-zookeeper-server
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 10Gi
