@@ -1,0 +1,21 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: aml-screening-adhoc-notifier
+  annotations:
+    haproxy.router.openshift.io/timeout: 300s
+    haproxy.router.openshift.io/rewrite-target: /
+  labels:
+    app.kubernetes.io/name: aml-screening-adhoc-notifier
+spec:
+  host: "{{ INGRESS_HOSTNAME }}"
+  path: /adhoc
+  to:
+    kind: Service
+    name: aml-screening-adhoc-notifier
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None

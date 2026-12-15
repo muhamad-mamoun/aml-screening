@@ -1,0 +1,20 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: aml-screening-solr-server
+  annotations:
+    haproxy.router.openshift.io/timeout: 300s
+  labels:
+    app.kubernetes.io/name: aml-screening-solr-server
+spec:
+  host: "{{ INGRESS_HOSTNAME }}"
+  path: /solr
+  to:
+    kind: Service
+    name: aml-screening-solr-server
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None
