@@ -62,3 +62,11 @@ secretGenerator:
   options:
     labels:
       app.kubernetes.io/name: aml-screening-solr-server
+
+- name: aml-screening-image-pull-secret
+  type: kubernetes.io/dockerconfigjson
+  files:
+  - .dockerconfigjson=config.json
+  options:
+    labels:
+      app.kubernetes.io/name: aml-screening-image-pull

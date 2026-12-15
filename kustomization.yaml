@@ -12,6 +12,9 @@ resources:
 - base/aml-screening-solr-server
 - base/aml-screening-zookeeper-server
 
+transformers:
+- examples/registry/mirror.yaml
+
 labels:
 - pairs:
     app.kubernetes.io/part-of: aml-screening
