@@ -75,17 +75,17 @@ spec:
         volumeMounts:
         - name: config
           mountPath: /app/config/application-common.properties
-          subPath: application-common.properties
+          subPath: common.secret.properties
           readOnly: true
         - name: config
           mountPath: /app/config/application-swift.properties
-          subPath: application-swift.properties
+          subPath: swift-gateway.properties
           readOnly: true
       volumes:
       - name: config
         projected:
           sources:
-          - configMap:
-              name: aml-screening-common-config
+          - secret:
+              name: aml-screening-common-secret
           - configMap:
               name: aml-screening-swift-gateway-config

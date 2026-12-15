@@ -1,0 +1,64 @@
+configMapGenerator:
+- name: aml-screening-batch-screening-config
+  files:
+  - batch-screening.properties
+  options:
+    labels:
+      app.kubernetes.io/name: aml-screening-batch-screening
+
+- name: aml-screening-name-screening-config
+  files:
+  - name-screening.properties
+  options:
+    labels:
+      app.kubernetes.io/name: aml-screening-name-screening
+
+- name: aml-screening-adhoc-notifier-config
+  files:
+  - adhoc-notifier.properties
+  options:
+    labels:
+      app.kubernetes.io/name: aml-screening-adhoc-notifier
+
+- name: aml-screening-offline-notifier-config
+  files:
+  - offline-notifier.properties
+  options:
+    labels:
+      app.kubernetes.io/name: aml-screening-offline-notifier
+
+- name: aml-screening-online-notifier-config
+  files:
+  - online-notifier.properties
+  options:
+    labels:
+      app.kubernetes.io/name: aml-screening-online-notifier
+
+- name: aml-screening-swift-gateway-config
+  files:
+  - swift-gateway.properties
+  options:
+    labels:
+      app.kubernetes.io/name: aml-screening-swift-gateway
+
+- name: aml-screening-swift-notifier-config
+  files:
+  - swift-notifier.properties
+  options:
+    labels:
+      app.kubernetes.io/name: aml-screening-swift-notifier
+
+secretGenerator:
+- name: aml-screening-common-secret
+  files:
+  - common.secret.properties
+  options:
+    labels:
+      app.kubernetes.io/name: aml-screening-common
+
+- name: aml-screening-solr-server-secret
+  envs:
+  - solr-server.secret.properties
+  options:
+    labels:
+      app.kubernetes.io/name: aml-screening-solr-server
