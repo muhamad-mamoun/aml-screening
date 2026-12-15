@@ -3,3 +3,9 @@ resources:
 - statefulset.yaml
 - service.yaml
 - job.yaml
+- cronjob.yaml
+
+configMapGenerator:
+- name: aml-screening-solr-import-script
+  files:
+  - scripts/solr-import.sh

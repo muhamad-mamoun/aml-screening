@@ -19,3 +19,15 @@ data:
   SOLR_URL: http://aml-screening-solr-server:8983/solr
   NUM_SHARDS: "1"
   REPLICATION_FACTOR: "1"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aml-screening-solr-import-config
+  labels:
+    app.kubernetes.io/name: aml-screening-solr-import
+data:
+  SOLR_URL: http://aml-screening-solr-server:8983/solr
+  LOG_DIR: /data/insight/aml-screening/solr-import
+  MAX_WAIT_SECONDS: "1800"
+  POLL_INTERVAL_SECONDS: "5"
