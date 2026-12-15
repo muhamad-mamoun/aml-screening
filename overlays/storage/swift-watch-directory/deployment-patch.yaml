@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aml-screening-swift-gateway
+spec:
+  strategy:
+    type: Recreate
+    rollingUpdate: null
+  template:
+    spec:
+      containers:
+      - name: swift-gateway
+        volumeMounts:
+        - name: watch-directory
+          mountPath: /app/src/swift-target
+      volumes:
+      - name: watch-directory
+        persistentVolumeClaim:
+          claimName: aml-screening-swift-watch-directory
