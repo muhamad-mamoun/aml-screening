@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aml-screening-batch-screening
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+  labels:
+    app.kubernetes.io/name: aml-screening-batch-screening
+spec:
+  rules:
+  - host: "{{ INGRESS_HOSTNAME }}"
+    http:
+      paths:
+      - path: /batchnotifier(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: aml-screening-batch-screening
+            port:
+              number: 8184

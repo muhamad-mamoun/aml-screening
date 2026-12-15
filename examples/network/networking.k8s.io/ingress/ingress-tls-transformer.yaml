@@ -1,0 +1,15 @@
+apiVersion: builtin
+kind: PatchTransformer
+metadata:
+  name: aml-screening-ingress-tls
+patch: |-
+  - op: add
+    path: /spec/tls
+    value:
+    - hosts:
+      - "{{ INGRESS_HOSTNAME }}"
+      secretName: "{{ INGRESS_CERTIFICATE_SECRET_NAME }}"
+target:
+  group: networking.k8s.io
+  kind: Ingress
+  labelSelector: app.kubernetes.io/part-of=aml-screening
