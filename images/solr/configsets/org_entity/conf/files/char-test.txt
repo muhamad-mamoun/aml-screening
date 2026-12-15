@@ -1,0 +1,7 @@
+"ABDE" => "ABDAL"
+" ALDIN" => "ALDIN"
+" ADIN" => "ALDIN"
+"GO" => "GH"
+"IY" => "I"
+"OO" => "U"
+"UW" => "O"

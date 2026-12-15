@@ -1,0 +1,25 @@
+<dataConfig>
+    <dataSource type="JdbcDataSource"
+                driver="org.postgresql.Driver"
+                url="jdbc:postgresql://${SAS_DB_HOSTNAME}:${SAS_DB_PORT}/${SAS_DB_NAME}"
+                user="${SAS_DB_USERNAME}"
+                password="${SAS_DB_PASSWORD}" />
+
+ <document>
+        <entity name="high_risk_country" pk="id" rootEntity="true" 
+		query=" SELECT 
+				 crr_lookup_id as id, 
+				 'DWJN' AS watchlist_type,
+				 'HRC' AS watchlist_name,
+				 code_description as entity_country_name,
+				 code as country_code2,
+				 last_updated_at_dttm,
+				 crr_lookup_id as entity_watch_list_number
+				FROM fdhdata.crr_lookup
+				WHERE table_name = 'Blacklist_countries'"
+            >
+            
+            <field column="id" name="ID" />
+        </entity>
+    </document>
+</dataConfig>

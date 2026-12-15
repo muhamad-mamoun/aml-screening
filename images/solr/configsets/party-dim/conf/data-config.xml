@@ -1,0 +1,86 @@
+<dataConfig>
+    <!-- Define the JDBC DataSource connection -->
+    <dataSource type="JdbcDataSource"
+                driver="org.postgresql.Driver"
+                url="jdbc:postgresql://${AML_DB_HOSTNAME}:${AML_DB_PORT}/${AML_DB_NAME}"
+		user="${AML_DB_USERNAME}"
+		password="${AML_DB_PASSWORD}" />
+    <document>
+        <entity name="party-dim" pk="party_key" 
+                query="SELECT 
+				party_key,
+				PARTY_NUMBER,
+                ORIGINAL_ENTITY_NAME,
+				ENTITY_NAME_ALL_JOINED,
+                ENTITY_NAME,
+				FIRST_NAME_STR, 
+				LAST_WORD_STR,
+				MIDDLE_NAMES,
+				TOKEN_COUNT,
+				CLEANED_NAME_AR,
+				CLEANED_NAME_TOKENS,
+                ARABIC_NAME,
+                PARTY_NAME,
+                PARTY_DATE_OF_BIRTH,
+				PARTY_GENDER,
+				PARTY_TYPE_DESC,
+                regexp_replace(PARTY_IDENTIFICATION_ID,'[^a-zA-Z0-9]', '', 'g') AS PARTY_IDENTIFICATION_ID,               
+				PARTY_IDENTIFICATION_TYPE_DESC,
+				RESIDENCE_COUNTRY_NAME,
+				RESIDENCE_COUNTRY_CODE,
+				CITIZENSHIP_COUNTRY_NAME,
+				CITIZENSHIP_COUNTRY_CODE,
+				CHANGE_CURRENT_IND,
+				CHANGE_BEGIN_DATE,
+				CHANGE_END_DATE,
+				OCCUPATION_DESC
+				
+                FROM CORE.PARTY_DIM_VW where CHANGE_CURRENT_IND ='Y'
+				"
+                deltaQuery="
+                SELECT party_key 
+                FROM CORE.PARTY_DIM_VW
+                WHERE 
+                  CHANGE_BEGIN_DATE > '${dataimporter.last_index_time}' and CHANGE_CURRENT_IND ='Y'
+                "
+                deltaImportQuery="
+                SELECT 
+				party_key,
+				PARTY_NUMBER,
+                ORIGINAL_ENTITY_NAME,
+				ENTITY_NAME_ALL_JOINED,
+                ENTITY_NAME,
+				FIRST_NAME_STR, 
+				LAST_WORD_STR,
+				MIDDLE_NAMES,
+				TOKEN_COUNT,
+				CLEANED_NAME_AR,
+				CLEANED_NAME_TOKENS,
+                ARABIC_NAME,
+                PARTY_NAME,
+                PARTY_DATE_OF_BIRTH,
+				PARTY_GENDER,
+				PARTY_TYPE_DESC,
+                regexp_replace(PARTY_IDENTIFICATION_ID,'[^a-zA-Z0-9]', '', 'g') AS PARTY_IDENTIFICATION_ID,               
+				PARTY_IDENTIFICATION_TYPE_DESC,
+				RESIDENCE_COUNTRY_NAME,
+				RESIDENCE_COUNTRY_CODE,
+				CITIZENSHIP_COUNTRY_NAME,
+				CITIZENSHIP_COUNTRY_CODE,
+				CHANGE_CURRENT_IND,
+				CHANGE_BEGIN_DATE,
+				CHANGE_END_DATE,
+				OCCUPATION_DESC
+
+				FROM CORE.PARTY_DIM_VW
+
+                WHERE party_key = '${dataimporter.delta.party_key}' and CHANGE_CURRENT_IND ='Y'"
+				deletedPkQuery="SELECT party_key AS party_key FROM CORE.PARTY_DIM_VW
+                   
+                WHERE CHANGE_END_DATE::date = CURRENT_DATE AND CHANGE_CURRENT_IND = 'N'"
+                >
+                <field column="party_key" name="PARTY_KEY"/>
+            
+        </entity>
+    </document>
+</dataConfig>

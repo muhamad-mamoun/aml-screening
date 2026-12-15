@@ -1,0 +1,66 @@
+<dataConfig>
+    <!-- Define the JDBC DataSource connection -->
+    <dataSource name="aml"
+				type="JdbcDataSource"
+                driver="org.postgresql.Driver"
+                url="jdbc:postgresql://${AML_DB_HOSTNAME}:${AML_DB_PORT}/${AML_DB_NAME}"
+		user="${AML_DB_USERNAME}"
+		password="${AML_DB_PASSWORD}" />
+	<dataSource name="IL"
+				type="JdbcDataSource"
+                driver="org.postgresql.Driver"
+		url="jdbc:postgresql://${SAS_DB_HOSTNAME}:${SAS_DB_PORT}/${SAS_DB_NAME}"
+                user="${SAS_DB_USERNAME}"
+                password="${SAS_DB_PASSWORD}" />
+    <document>
+        <entity name="watchlist" dataSource="aml" pk="ENTITY_WATCH_LIST_KEY" 
+                query="
+				SELECT * FROM AMLWATCHLIST.MV_FSC_WL_MASTER
+				WHERE UPDATE_DTTM  > (NOW() - INTERVAL '1 day') and CURRENT_IND = 'Y'
+                ORDER BY ENTITY_WATCH_LIST_KEY">
+				
+	  <field column="ENTITY_WATCH_LIST_KEY" name="ENTITY_WATCH_LIST_KEY"/>
+
+        </entity>
+		<entity name="internal_List" dataSource="IL" pk="ENTITY_WATCH_LIST_KEY"
+                query=" select     
+				 internal_list_management_id   AS ENTITY_WATCH_LIST_KEY,
+				 internal_list_management_id   AS ENTITY_WATCH_LIST_NUMBER,
+				 'N'         AS ENTITY_STATUS_FLG,
+				 party_type  AS TYPE_DESC,
+				 gender      AS GENDER_CD,
+				 'N'         AS DECEASED_FLG,
+				 pep_flag   AS PEP_FLG,
+				 'N'         AS SANCTIONS_FLG,
+				 'N'         AS TERRORIST_FLG,
+				 'N'         AS ADVMEDIA_FLG,
+				 'N'         AS REGULATORY_FLG,
+				 'N'         AS LAW_ENFORCEMENT_FLG,
+				 'N'         AS F314A_FLG,
+				 'N'         AS OTHER_FLG,
+				 'N'         AS EXCLUDE_FLG,
+				 NULL        AS FULL_ADDRESS,
+				 NULL        AS COUNTRY_OF_BIRTH,
+				 NULL        AS COUNTRY_NAME,
+				 CASE
+				  WHEN alternative_name IS NULL OR alternative_name = '' THEN name
+				  ELSE name || ' || ' || alternative_name
+				 END AS ENTITY_NAME,
+				 id_number   AS IDENTIFIER_NUMBER,
+				 birthdate::text   AS DATE_OF_BIRTH,
+				 NULL        AS PROGRAM_FULL_NAME,
+				 NULL        AS INFORMATION_SOURCE,
+				 NULL        AS INFORMATION_TYPE,
+				 nationality AS COUNTRY_CODE2,
+				 NULL        AS COUNTRY_CODE3,
+				 birth_place AS COUNTRY_OF_BIRTH_CODE2,
+				 NULL        AS COUNTRY_OF_BIRTH_CODE3,
+				 last_updated_at_dttm    AS UPDATE_DTTM,
+				 'IL'  AS  WATCHLIST_TYPE
+			FROM fdhdata.internal_list_management_config
+			WHERE last_updated_at_dttm > (NOW() - INTERVAL '1 day') and action = 'INDEXED'
+				 ">
+       <field column="ENTITY_WATCH_LIST_KEY" name="ENTITY_WATCH_LIST_KEY"/>
+	   </entity>
+    </document>
+</dataConfig>

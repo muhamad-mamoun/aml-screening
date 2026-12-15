@@ -1,0 +1,82 @@
+<dataConfig>
+    <!-- Define the JDBC DataSource connection -->
+    <dataSource 
+		type="JdbcDataSource"
+		driver="org.postgresql.Driver"
+	        url="jdbc:postgresql://${AML_DB_HOSTNAME}:${AML_DB_PORT}/${AML_DB_NAME}"
+		user="${AML_DB_USERNAME}"
+		password="${AML_DB_PASSWORD}"
+	/>
+                
+    <document>
+		<entity name="wl_entity_name" pk="id" query="
+		SELECT
+			ORIGINAL_ENTITY_NAME,
+			ENTITY_NAME_ALL_JOINED,	
+			ENTITY_NAME,				
+			ENTITY_NAME AS ENTITY_NAME_STR,									 			
+			FIRST_NAME,
+			FIRST_NAME AS FIRST_NAME_STR,			
+			MIDDLE_NAMES,					
+	  	    LAST_WORD,
+		    LAST_WORD AS LAST_WORD_STR,		  
+		    TOKEN_COUNT,
+		    CLEANED_NAME AS CLEANED_NAME_AR,
+		    array_length(string_to_array(CLEANED_NAME , ' '), 1) AS CLEANED_NAME_TOKENS,
+		    id,
+		    ENTITY_WATCH_LIST_KEY,
+		    ENTITY_WATCH_LIST_NUMBER,
+			TYPE_DESC,
+		    WATCHLIST_NAME,
+		    'DWJN' AS WATCHLIST_TYPE,
+            ONLY_PEP,
+			SANCTIONS_FLG
+   
+		FROM AMLWATCHLIST.WL_ENTITY_NAME_VW 
+		WHERE TYPE_DESC NOT IN ('INDIVIDUAL') 
+		"
+		deltaQuery="SELECT id FROM AMLWATCHLIST.WL_ENTITY_NAME_VW WHERE update_dttm > '${dataimporter.last_index_time}' and TYPE_DESC NOT IN ('INDIVIDUAL') "
+		deltaImportQuery="
+			SELECT 
+			ORIGINAL_ENTITY_NAME,
+			ENTITY_NAME_ALL_JOINED,	
+			ENTITY_NAME,				
+			ENTITY_NAME AS ENTITY_NAME_STR,			 			
+			FIRST_NAME,
+			FIRST_NAME AS FIRST_NAME_STR, 			
+		    MIDDLE_NAMES,					
+		    LAST_WORD,
+		    LAST_WORD AS LAST_WORD_STR,		  
+		    TOKEN_COUNT,			
+		    CLEANED_NAME AS CLEANED_NAME_AR,
+		    array_length(string_to_array(CLEANED_NAME , ' '), 1) AS CLEANED_NAME_TOKENS,
+		    id,
+		    ENTITY_WATCH_LIST_KEY,
+		    ENTITY_WATCH_LIST_NUMBER,			  
+		    TYPE_DESC,
+		    WATCHLIST_NAME,
+			'DWJN' AS WATCHLIST_TYPE,
+		    ONLY_PEP,
+			SANCTIONS_FLG
+   
+			FROM AMLWATCHLIST.WL_ENTITY_NAME_VW 
+			WHERE id = '${dataimporter.delta.id}'
+			AND TYPE_DESC NOT IN ('INDIVIDUAL')"
+			deletedPkQuery="SELECT id  
+				FROM AMLWATCHLIST.WL_ENTITY_NAME_VW                  
+                WHERE CHANGE_END_DTTM::date = CURRENT_DATE AND CURRENT_IND = 'N'"
+            rootEntity="true"
+			>	
+		  <field column="id" name="ID"  />
+		  <entity name="keywords" 
+                    query="SELECT PROGRAM_FULL_NAME as KEYWORDS
+                           FROM amlwatchlist.fsc_wl_program 
+                           WHERE entity_watch_list_key = ${wl_entity_name.entity_watch_list_key}"
+                    processor="SqlEntityProcessor"
+                    transformer="RegexTransformer"
+                    >
+                <field column="KEYWORDS" name="KEYWORDS" />
+            </entity>
+		</entity>
+	</document>
+</dataConfig>

@@ -1,0 +1,93 @@
+<dataConfig>
+	<!--  Define the JDBC DataSource connection  -->
+	<dataSource type="JdbcDataSource" driver="org.postgresql.Driver" url="jdbc:postgresql://${AML_DB_HOSTNAME}:${AML_DB_PORT}/${AML_DB_NAME}" user="${AML_DB_USERNAME}" password="${AML_DB_PASSWORD}"/>
+	<document>
+		<entity name="wl_identifier" pk="id" rootEntity="true" 
+		query=" SELECT 
+		    a.fsc_wl_IDENTIFIER_key as id, 
+			a.IDENTIFIER_TYPE as IDENTIFIER_TYPE, 
+			b.ENTITY_WATCH_LIST_NUMBER as ENTITY_WATCH_LIST_NUMBER, 
+			a.ENTITY_WATCH_LIST_KEY as ENTITY_WATCH_LIST_KEY, 
+			'DWJN' AS WATCHLIST_TYPE, 
+			a.IDENTIFIER_COUNTRY_CODE2 as IDENTIFIER_COUNTRY_CODE2, 
+			regexp_replace(a.IDENTIFIER_NUMBER,'[^a-zA-Z0-9]', '', 'g') as IDENTIFIER_NUMBER, 
+			b.WATCH_LIST_NAME as WATCHLIST_NAME, 
+			a.IDENTIFIER_TYPE_DESC as IDENTIFIER_TYPE_DESC, 
+			CASE
+			 WHEN b.pep_flg = 'Y'
+			 AND b.sanctions_flg != 'Y'
+			 AND b.terrorist_flg != 'Y'
+			 AND b.advmedia_flg != 'Y'
+			 AND b.regulatory_flg != 'Y'
+			 AND b.law_enforcement_flg != 'Y'
+			 AND b.f314a_flg != 'Y'
+			 AND b.other_flg != 'Y'
+			 AND b.exclude_flg != 'Y'
+			 THEN 'Y'
+			ELSE 'N'
+			END AS ONLY_PEP,
+			b.sanctions_flg AS SANCTIONS_FLG
+			
+			FROM AMLWATCHLIST.FSC_WL_IDENTIFIER a
+			LEFT JOIN AMLWATCHLIST.FSC_WL_ENTITY b
+			ON a.ENTITY_WATCH_LIST_KEY = b.ENTITY_WATCH_LIST_KEY"
+		  deltaQuery="
+                SELECT a.fsc_wl_IDENTIFIER_key AS id
+				FROM AMLWATCHLIST.FSC_WL_IDENTIFIER a
+				WHERE a.update_dttm > TIMESTAMP '${dataimporter.last_index_time}'
+				OR EXISTS (
+                   SELECT 1
+                   FROM AMLWATCHLIST.FSC_WL_ENTITY b
+                   WHERE b.ENTITY_WATCH_LIST_KEY = a.ENTITY_WATCH_LIST_KEY
+                     AND b.update_dttm > TIMESTAMP '${dataimporter.last_index_time}'
+				)
+          
+                "
+		deltaImportQuery=" SELECT a.fsc_wl_IDENTIFIER_key as id, 
+			a.IDENTIFIER_TYPE as IDENTIFIER_TYPE, 
+			b.ENTITY_WATCH_LIST_NUMBER as ENTITY_WATCH_LIST_NUMBER, 
+			a.ENTITY_WATCH_LIST_KEY as ENTITY_WATCH_LIST_KEY, 
+			'DWJN' AS WATCHLIST_TYPE, 
+			a.IDENTIFIER_COUNTRY_CODE2 as IDENTIFIER_COUNTRY_CODE2, 
+			regexp_replace(a.IDENTIFIER_NUMBER,'[^a-zA-Z0-9]', '', 'g') as IDENTIFIER_NUMBER, 
+			b.WATCH_LIST_NAME as WATCHLIST_NAME, 
+			a.IDENTIFIER_TYPE_DESC as IDENTIFIER_TYPE_DESC, 
+			CASE
+			 WHEN b.pep_flg = 'Y'
+			 AND b.sanctions_flg != 'Y'
+			 AND b.terrorist_flg != 'Y'
+			 AND b.advmedia_flg != 'Y'
+			 AND b.regulatory_flg != 'Y'
+			 AND b.law_enforcement_flg != 'Y'
+			 AND b.f314a_flg != 'Y'
+			 AND b.other_flg != 'Y'
+			 AND b.exclude_flg != 'Y'
+			 THEN 'Y'
+			ELSE 'N'
+			END AS ONLY_PEP,
+			b.sanctions_flg AS SANCTIONS_FLG
+			
+			FROM AMLWATCHLIST.FSC_WL_IDENTIFIER a
+			LEFT JOIN AMLWATCHLIST.FSC_WL_ENTITY b
+			ON a.ENTITY_WATCH_LIST_KEY = b.ENTITY_WATCH_LIST_KEY
+            WHERE a.fsc_wl_IDENTIFIER_key = '${dih.delta.id}'" 
+			
+		   deletedPkQuery="SELECT a.fsc_wl_IDENTIFIER_key as id
+					FROM AMLWATCHLIST.FSC_WL_IDENTIFIER a
+					LEFT JOIN AMLWATCHLIST.FSC_WL_ENTITY b
+					ON a.ENTITY_WATCH_LIST_KEY = b.ENTITY_WATCH_LIST_KEY
+					WHERE a.CHANGE_END_DTTM::date = CURRENT_DATE AND a.CURRENT_IND = 'N' 
+						"					
+						>
+            <field column="id" name="ID"  />				
+            <entity name="keywords" 
+                    query="SELECT PROGRAM_FULL_NAME as KEYWORDS 
+                           FROM amlwatchlist.fsc_wl_program 
+                           WHERE entity_watch_list_key = ${wl_identifier.entity_watch_list_key}"
+                    processor="SqlEntityProcessor"
+					transformer="RegexTransformer" >
+                <field column="KEYWORDS" name="KEYWORDS"/>		
+            </entity>
+        </entity>
+	</document>
+</dataConfig>

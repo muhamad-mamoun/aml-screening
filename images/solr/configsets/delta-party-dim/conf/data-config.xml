@@ -1,0 +1,37 @@
+<dataConfig>
+    <!-- Define the JDBC DataSource connection -->
+    <dataSource type="JdbcDataSource"
+                driver="org.postgresql.Driver"
+	         url="jdbc:postgresql://${AML_DB_HOSTNAME}:${AML_DB_PORT}/${AML_DB_NAME}"
+		user="${AML_DB_USERNAME}"
+		password="${AML_DB_PASSWORD}"/>
+    <document>
+        <entity name="delta-party-dim" pk="party_key" 
+                query="
+					SELECT 
+					party_key, 
+					PARTY_NUMBER, 
+					ARABIC_NAME,
+					PARTY_NAME,
+					PARTY_DATE_OF_BIRTH,
+					PARTY_GENDER,
+					PARTY_TYPE_DESC,
+					PARTY_IDENTIFICATION_ID,
+					PARTY_IDENTIFICATION_TYPE_DESC,
+					RESIDENCE_COUNTRY_NAME,
+					RESIDENCE_COUNTRY_CODE ,
+					CITIZENSHIP_COUNTRY_NAME,
+					CITIZENSHIP_COUNTRY_CODE,
+					CHANGE_CURRENT_IND ,
+					CHANGE_BEGIN_DATE,
+					CHANGE_END_DATE,
+					OCCUPATION_DESC
+
+					FROM CORE.PARTY_DIM_VW
+					WHERE CHANGE_CURRENT_IND ='Y' and CHANGE_BEGIN_DATE > (NOW() - INTERVAL '1 day')
+					"
+                >
+                <field column="party_key" name="PARTY_KEY"/>         
+        </entity>
+    </document>
+</dataConfig>
