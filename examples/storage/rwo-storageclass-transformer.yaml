@@ -1,0 +1,11 @@
+apiVersion: builtin
+kind: PatchTransformer
+metadata:
+  name: aml-screening-rwo-storageclass
+patch: |-
+  - op: add
+    path: /spec/volumeClaimTemplates/0/spec/storageClassName
+    value: "{{ RWO_STORAGE_CLASS_NAME }}"
+target:
+  group: apps
+  kind: StatefulSet
