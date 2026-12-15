@@ -13,6 +13,7 @@ resources:
 - base/aml-screening-zookeeper-server
 
 transformers:
+- overlays/truststore/truststore-transformer.yaml
 - examples/registry/mirror.yaml
 
 labels:

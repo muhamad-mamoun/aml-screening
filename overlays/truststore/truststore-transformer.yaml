@@ -1,0 +1,154 @@
+apiVersion: builtin
+kind: PatchTransformer
+metadata:
+  name: aml-screening-truststore-init-container
+patch: |-
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: truststore
+  spec:
+    template:
+      spec:
+        initContainers:
+        - name: truststore
+          image: truststore
+          imagePullPolicy: IfNotPresent
+          command:
+          - /bin/sh
+          - -c
+          - |
+            set -eu
+            cat "$JAVA_HOME/lib/security/cacerts" > /truststore/cacerts
+            count=0
+            for file in /trusted-certificates/*; do
+              name=$(basename "$file")
+              awk -v dir=/tmp -v name="$name" '/-----BEGIN CERTIFICATE-----/{n++; out=sprintf("%s/%s-%d.pem", dir, name, n)} n{print > out} /-----END CERTIFICATE-----/{close(out)}' "$file"
+              for pem in /tmp/"$name"-*.pem; do
+                [ -f "$pem" ] || { echo "No certificate found in $name"; exit 1; }
+                alias=$(basename "$pem" .pem)
+                keytool -importcert -noprompt -trustcacerts -alias "aml-$alias" -file "$pem" -keystore /truststore/cacerts -storepass changeit
+                count=$((count + 1))
+              done
+            done
+            echo "Imported $count certificates"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+          - name: truststore
+            mountPath: /truststore
+          - name: trusted-certificates
+            mountPath: /trusted-certificates
+            readOnly: true
+        volumes:
+        - name: truststore
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+        - name: trusted-certificates
+          configMap:
+            name: aml-screening-trusted-certificates
+target:
+  kind: Deployment
+---
+apiVersion: builtin
+kind: PatchTransformer
+metadata:
+  name: aml-screening-truststore-container
+patch: |-
+  - op: add
+    path: /spec/template/spec/containers/0/volumeMounts/-
+    value:
+      name: truststore
+      mountPath: /truststore
+      readOnly: true
+  - op: add
+    path: /spec/template/spec/containers/0/env
+    value:
+    - name: JAVA_TOOL_OPTIONS
+      value: -Djavax.net.ssl.trustStore=/truststore/cacerts -Djavax.net.ssl.trustStorePassword=changeit
+target:
+  kind: Deployment
+---
+apiVersion: builtin
+kind: ReplacementTransformer
+metadata:
+  name: aml-screening-truststore-image
+replacements:
+- source:
+    kind: Deployment
+    name: aml-screening-batch-screening
+    fieldPath: spec.template.spec.containers.0.image
+  targets:
+  - select:
+      kind: Deployment
+      name: aml-screening-batch-screening
+    fieldPaths:
+    - spec.template.spec.initContainers.[name=truststore].image
+- source:
+    kind: Deployment
+    name: aml-screening-name-screening
+    fieldPath: spec.template.spec.containers.0.image
+  targets:
+  - select:
+      kind: Deployment
+      name: aml-screening-name-screening
+    fieldPaths:
+    - spec.template.spec.initContainers.[name=truststore].image
+- source:
+    kind: Deployment
+    name: aml-screening-adhoc-notifier
+    fieldPath: spec.template.spec.containers.0.image
+  targets:
+  - select:
+      kind: Deployment
+      name: aml-screening-adhoc-notifier
+    fieldPaths:
+    - spec.template.spec.initContainers.[name=truststore].image
+- source:
+    kind: Deployment
+    name: aml-screening-offline-notifier
+    fieldPath: spec.template.spec.containers.0.image
+  targets:
+  - select:
+      kind: Deployment
+      name: aml-screening-offline-notifier
+    fieldPaths:
+    - spec.template.spec.initContainers.[name=truststore].image
+- source:
+    kind: Deployment
+    name: aml-screening-online-notifier
+    fieldPath: spec.template.spec.containers.0.image
+  targets:
+  - select:
+      kind: Deployment
+      name: aml-screening-online-notifier
+    fieldPaths:
+    - spec.template.spec.initContainers.[name=truststore].image
+- source:
+    kind: Deployment
+    name: aml-screening-swift-notifier
+    fieldPath: spec.template.spec.containers.0.image
+  targets:
+  - select:
+      kind: Deployment
+      name: aml-screening-swift-notifier
+    fieldPaths:
+    - spec.template.spec.initContainers.[name=truststore].image
+- source:
+    kind: Deployment
+    name: aml-screening-swift-gateway
+    fieldPath: spec.template.spec.containers.0.image
+  targets:
+  - select:
+      kind: Deployment
+      name: aml-screening-swift-gateway
+    fieldPaths:
+    - spec.template.spec.initContainers.[name=truststore].image
