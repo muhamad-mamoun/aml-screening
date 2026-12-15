@@ -1,0 +1,16 @@
+apiVersion: projectcontour.io/v1
+kind: HTTPProxy
+metadata:
+  name: aml-screening-httpproxy-root
+  labels:
+    app.kubernetes.io/name: aml-screening-httpproxy-root
+spec:
+  virtualhost:
+    fqdn: "{{ AML_SCREENING_HOSTNAME }}"
+    tls:
+      secretName: "{{ AML_SCREENING_CERTIFICATE_SECRET_NAME }}"
+  includes:
+  - name: aml-screening-adhoc-notifier
+  - name: aml-screening-batch-screening
+  - name: aml-screening-name-screening
+  - name: aml-screening-solr-server

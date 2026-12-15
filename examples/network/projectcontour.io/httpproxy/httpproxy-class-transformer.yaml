@@ -1,0 +1,12 @@
+apiVersion: builtin
+kind: PatchTransformer
+metadata:
+  name: aml-screening-httpproxy-class
+patch: |-
+  - op: add
+    path: /spec/ingressClassName
+    value: "{{ INGRESS_CLASS_NAME }}"
+target:
+  group: projectcontour.io
+  kind: HTTPProxy
+  labelSelector: app.kubernetes.io/part-of=aml-screening

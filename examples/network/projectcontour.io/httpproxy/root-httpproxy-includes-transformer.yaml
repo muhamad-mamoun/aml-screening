@@ -1,0 +1,30 @@
+apiVersion: builtin
+kind: PatchTransformer
+metadata:
+  name: aml-screening-root-httpproxy-includes
+patch: |-
+  - op: add
+    path: /spec/includes/-
+    value:
+      name: aml-screening-adhoc-notifier
+      namespace: "{{ AML_SCREENING_NAMESPACE }}"
+  - op: add
+    path: /spec/includes/-
+    value:
+      name: aml-screening-batch-screening
+      namespace: "{{ AML_SCREENING_NAMESPACE }}"
+  - op: add
+    path: /spec/includes/-
+    value:
+      name: aml-screening-name-screening
+      namespace: "{{ AML_SCREENING_NAMESPACE }}"
+  - op: add
+    path: /spec/includes/-
+    value:
+      name: aml-screening-solr-server
+      namespace: "{{ AML_SCREENING_NAMESPACE }}"
+target:
+  group: projectcontour.io
+  kind: HTTPProxy
+  name: sas-httpproxy-root
+  namespace: "{{ SAS_VIYA_NAMESPACE }}"
