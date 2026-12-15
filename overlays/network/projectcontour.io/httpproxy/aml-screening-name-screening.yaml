@@ -1,0 +1,18 @@
+apiVersion: projectcontour.io/v1
+kind: HTTPProxy
+metadata:
+  name: aml-screening-name-screening
+  labels:
+    app.kubernetes.io/name: aml-screening-name-screening
+spec:
+  routes:
+  - conditions:
+    - prefix: /screening
+    pathRewritePolicy:
+      replacePrefix:
+      - replacement: /
+    services:
+    - name: aml-screening-name-screening
+      port: 8081
+    timeoutPolicy:
+      response: 300s

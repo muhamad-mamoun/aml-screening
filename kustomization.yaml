@@ -11,6 +11,7 @@ resources:
 - base/aml-screening-swift-gateway
 - base/aml-screening-solr-server
 - base/aml-screening-zookeeper-server
+- overlays/network/projectcontour.io/httpproxy
 
 transformers:
 - overlays/truststore/truststore-transformer.yaml

@@ -1,0 +1,15 @@
+apiVersion: projectcontour.io/v1
+kind: HTTPProxy
+metadata:
+  name: aml-screening-solr-server
+  labels:
+    app.kubernetes.io/name: aml-screening-solr-server
+spec:
+  routes:
+  - conditions:
+    - prefix: /solr
+    services:
+    - name: aml-screening-solr-server
+      port: 8983
+    timeoutPolicy:
+      response: 300s

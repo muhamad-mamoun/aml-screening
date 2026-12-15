@@ -1,0 +1,18 @@
+apiVersion: projectcontour.io/v1
+kind: HTTPProxy
+metadata:
+  name: aml-screening-adhoc-notifier
+  labels:
+    app.kubernetes.io/name: aml-screening-adhoc-notifier
+spec:
+  routes:
+  - conditions:
+    - prefix: /adhoc
+    pathRewritePolicy:
+      replacePrefix:
+      - replacement: /
+    services:
+    - name: aml-screening-adhoc-notifier
+      port: 8083
+    timeoutPolicy:
+      response: 300s
