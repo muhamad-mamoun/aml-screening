@@ -1,10 +1,16 @@
 apiVersion: builtin
-kind: PatchTransformer
+kind: ReplacementTransformer
 metadata:
   name: aml-screening-rwx-storageclass
-patch: |-
-  - op: add
-    path: /spec/storageClassName
-    value: "{{ RWX_STORAGE_CLASS_NAME }}"
-target:
-  kind: PersistentVolumeClaim
+replacements:
+- source:
+    kind: ConfigMap
+    name: aml-screening-build-config
+    fieldPath: data.RWX_STORAGE_CLASS_NAME
+  targets:
+  - select:
+      kind: PersistentVolumeClaim
+    fieldPaths:
+    - spec.storageClassName
+    options:
+      create: true
