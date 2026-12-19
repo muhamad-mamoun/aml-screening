@@ -8,7 +8,7 @@ metadata:
   labels:
     app.kubernetes.io/name: aml-screening-disposition-feedback
 spec:
-  host: "{{ INGRESS_HOSTNAME }}"
+  host: SAS_VIYA_HOSTNAME
   path: /dispositionfeedback
   to:
     kind: Service

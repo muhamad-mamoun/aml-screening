@@ -8,7 +8,7 @@ metadata:
   labels:
     app.kubernetes.io/name: aml-screening-batch-screening
 spec:
-  host: "{{ INGRESS_HOSTNAME }}"
+  host: SAS_VIYA_HOSTNAME
   path: /batchnotifier
   to:
     kind: Service

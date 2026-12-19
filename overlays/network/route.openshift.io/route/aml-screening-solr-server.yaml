@@ -7,7 +7,7 @@ metadata:
   labels:
     app.kubernetes.io/name: aml-screening-solr-server
 spec:
-  host: "{{ INGRESS_HOSTNAME }}"
+  host: SAS_VIYA_HOSTNAME
   path: /solr
   to:
     kind: Service

@@ -10,7 +10,7 @@ metadata:
     app.kubernetes.io/name: aml-screening-disposition-feedback
 spec:
   rules:
-  - host: "{{ INGRESS_HOSTNAME }}"
+  - host: SAS_VIYA_HOSTNAME
     http:
       paths:
       - path: /dispositionfeedback(/|$)(.*)

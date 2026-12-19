@@ -1,0 +1,17 @@
+# Sets the hostname of the Ingresses: SAS_VIYA_HOSTNAME in
+# configuration/config.properties
+apiVersion: builtin
+kind: ReplacementTransformer
+metadata:
+  name: aml-screening-ingress-hostname
+replacements:
+- source:
+    kind: ConfigMap
+    name: aml-screening-build-config
+    fieldPath: data.SAS_VIYA_HOSTNAME
+  targets:
+  - select:
+      group: networking.k8s.io
+      kind: Ingress
+    fieldPaths:
+    - spec.rules.*.host

@@ -10,9 +10,25 @@ patch: |-
     path: /spec/tls
     value:
     - hosts:
-      - "{{ INGRESS_HOSTNAME }}"
+      - SAS_VIYA_HOSTNAME
       secretName: sas-ingress-certificate
 target:
   group: networking.k8s.io
   kind: Ingress
   labelSelector: app.kubernetes.io/part-of=aml-screening
+---
+apiVersion: builtin
+kind: ReplacementTransformer
+metadata:
+  name: aml-screening-ingress-tls-hostname
+replacements:
+- source:
+    kind: ConfigMap
+    name: aml-screening-build-config
+    fieldPath: data.SAS_VIYA_HOSTNAME
+  targets:
+  - select:
+      group: networking.k8s.io
+      kind: Ingress
+    fieldPaths:
+    - spec.tls.*.hosts.0

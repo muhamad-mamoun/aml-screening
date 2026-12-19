@@ -1,0 +1,17 @@
+# Sets the hostname of the Routes: SAS_VIYA_HOSTNAME in
+# configuration/config.properties
+apiVersion: builtin
+kind: ReplacementTransformer
+metadata:
+  name: aml-screening-route-hostname
+replacements:
+- source:
+    kind: ConfigMap
+    name: aml-screening-build-config
+    fieldPath: data.SAS_VIYA_HOSTNAME
+  targets:
+  - select:
+      group: route.openshift.io
+      kind: Route
+    fieldPaths:
+    - spec.host

@@ -10,7 +10,7 @@ metadata:
     app.kubernetes.io/name: aml-screening-name-screening
 spec:
   rules:
-  - host: "{{ INGRESS_HOSTNAME }}"
+  - host: SAS_VIYA_HOSTNAME
     http:
       paths:
       - path: /screening(/|$)(.*)
