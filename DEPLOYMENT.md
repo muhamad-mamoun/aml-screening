@@ -22,6 +22,7 @@ This guide explains how to deploy and maintain AML Screening on Kubernetes or Op
   - [Step 13: Load the Solr data](#step-13-load-the-solr-data)
 - [Maintenance](#maintenance)
   - [Apply a change](#apply-a-change)
+  - [Remove a service](#remove-a-service)
   - [Renew certificates](#renew-certificates)
 - [Security](#security)
 - [Troubleshooting](#troubleshooting)
@@ -61,6 +62,7 @@ Make these decisions first. Each step tells you what to do for your choice.
 | Are there extra CA certificates to trust? | **No** (default), or yes. A separate namespace normally needs the SAS Viya CA | [6](#step-6-add-trusted-certificates) |
 | How are the services published? | **Contour on the SAS Viya hostname** (default), Contour on its own hostname, NGINX Ingress, or OpenShift Route | [7](#step-7-publish-the-services) |
 | Do you need TLS? | **Off** (default), or on. Contour on the SAS Viya hostname always uses the HTTPS of SAS Viya | [8](#step-8-turn-on-tls) |
+| Which services do you need? | **All** (default), or leave out the optional ones | [9](#services) |
 | Do you use SWIFT? | Yes or no. **Both need a change** | [9](#swift) |
 | Is the cluster OpenShift? | **No** (default), or yes | [9](#openshift) |
 | Do your nodes have other taints? | **No** (default), or yes | [9](#node-taints) |
@@ -103,7 +105,7 @@ printf '%s\n' '/site.yaml' '*.key' >> .git/info/exclude
    docker push <registry>/<repository>/solr-server:<tag>
    ```
 
-2. Push the other images to the same repository, with exactly these names:
+2. Push the images of the other services you deploy to the same repository, with exactly these names:
 
    - `name-screening`
    - `batch-screening`
@@ -417,6 +419,41 @@ transformers:
 
 ### Step 9: Set the remaining options
 
+#### Services
+
+**Skip this section** if you need all the services.
+
+You can leave out these services:
+
+| Service | Has a public path |
+|---|---|
+| `aml-screening-adhoc-notifier` | Yes |
+| `aml-screening-disposition-feedback` | Yes |
+| `aml-screening-online-notifier` | No |
+| `aml-screening-offline-notifier` | No |
+| `aml-screening-swift-gateway` | No |
+| `aml-screening-swift-notifier` | No |
+
+The others are always required.
+
+1. Under `resources` in the root `kustomization.yaml`, comment out each service you do not need. For example:
+
+   ```yaml
+   # - base/aml-screening-adhoc-notifier
+   ```
+
+2. **Only for a service with a public path:** comment out its file in the `kustomization.yaml` of your network overlay, in `overlays/network/`:
+
+   ```yaml
+   # - aml-screening-adhoc-notifier.yaml
+   ```
+
+   With Contour, also remove its entry from the root proxy file you use: `root-httpproxy-includes-transformer.yaml` ([step 11](#step-11-connect-to-the-sas-root-proxy)) or `root-httpproxy.yaml` ([step 7](#contour-on-its-own-hostname)).
+
+3. If you leave out `aml-screening-disposition-feedback`, leave `DISPOSITION_CALLBACK_URL` and `DISPOSITION_CALLBACK_COUNTERPARTY_CODE` empty in `configuration/config.properties`.
+
+To leave out a service that is already deployed, see [Remove a service](#remove-a-service).
+
 #### SWIFT
 
 **If you use SWIFT**, replace `RWX_STORAGE_CLASS_NAME` in `examples/storage/rwx-storageclass-transformer.yaml`, then add the shared storage to the root `kustomization.yaml`:
@@ -426,17 +463,12 @@ components:
 - overlays/storage/swift-watch-directory
 ```
 
-**If you do not use SWIFT**, stop its two services:
+**If you do not use SWIFT**, comment out its two services in the root `kustomization.yaml`:
 
 ```yaml
-replicas:
-- name: aml-screening-swift-gateway
-  count: 0
-- name: aml-screening-swift-notifier
-  count: 0
+# - base/aml-screening-swift-notifier
+# - base/aml-screening-swift-gateway
 ```
-
-Do not remove the two services from `resources`: the build would fail.
 
 #### OpenShift
 
@@ -611,6 +643,24 @@ The deployment is complete.
 After a change in `config.properties` or `config.secret.properties`, the services restart by themselves.
 
 If you deleted and recreated a Solr collection, also repeat its load from [step 13](#step-13-load-the-solr-data).
+
+### Remove a service
+
+1. Leave out the service, as described in [Services](#services). If it is in the SAS root proxy, build and apply SAS Viya first, so that the proxy never points to a missing service.
+2. [Apply the change](#apply-a-change). This does not delete what is already in the cluster.
+3. Delete the service from the cluster. For example:
+
+   ```sh
+   kubectl -n <namespace> delete deployment,service,configmap -l app.kubernetes.io/name=aml-screening-adhoc-notifier
+   ```
+
+   If it has a public path, also delete its network resource. Use `httpproxy`, `ingress` or `route`:
+
+   ```sh
+   kubectl -n <namespace> delete <type> aml-screening-adhoc-notifier
+   ```
+
+To add the service again, remove the `#`, restore its entry in the root proxy file, and apply the change.
 
 ### Renew certificates
 

@@ -49,7 +49,8 @@ The services read from the AML and SAS PostgreSQL databases, and connect to SAS 
 | Namespace | SAS Viya namespace (default) or a separate one |
 | Network | Contour (default), NGINX Ingress or OpenShift Route |
 | TLS | Off (default), or on with the SAS Viya certificate or your own |
-| SWIFT | Used or not used |
+| Services | All (default), or without the optional ones: `adhoc-notifier`, `disposition-feedback`, `online-notifier`, `offline-notifier` and the two SWIFT services |
+| SWIFT storage | Off (default), or on when SWIFT is used |
 | Platform | Kubernetes (default) or OpenShift |
 
 See [Choose your options](DEPLOYMENT.md#choose-your-options) for the details and the steps of each one.

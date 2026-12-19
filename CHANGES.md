@@ -52,7 +52,7 @@ Still manual: the **first full load** of Solr, encrypting the passwords, and add
 - Health checks and CPU and memory limits were added. The Java services are limited to 3 GiB.
 - The `online-notifier` Service pointed to the wrong port (8082) and the wrong pods. It now uses 8183.
 - `disposition-feedback` no longer has built-in defaults for the callback URL and counterparty code. They must be set for each customer.
-- The two SWIFT services were turned off. They are now included, and can be turned off.
+- The two SWIFT services were turned off. They are now included, and can be left out.
 
 **Solr**
 
@@ -62,6 +62,7 @@ Still manual: the **first full load** of Solr, encrypting the passwords, and add
 
 **Deployment**
 
+- Every service except `name-screening`, `batch-screening`, Solr and ZooKeeper can be left out of a deployment.
 - Kubernetes Ingress and OpenShift Route are supported, as well as Contour.
 - All customer values are placeholders.
 
