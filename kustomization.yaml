@@ -5,6 +5,7 @@ resources:
 - base/aml-screening-batch-screening
 - base/aml-screening-name-screening
 - base/aml-screening-adhoc-notifier
+- base/aml-screening-disposition-feedback
 - base/aml-screening-offline-notifier
 - base/aml-screening-online-notifier
 - base/aml-screening-swift-notifier

@@ -1,5 +1,6 @@
 resources:
 - aml-screening-adhoc-notifier.yaml
 - aml-screening-batch-screening.yaml
+- aml-screening-disposition-feedback.yaml
 - aml-screening-name-screening.yaml
 - aml-screening-solr-server.yaml

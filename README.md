@@ -11,6 +11,7 @@ It is a template. Copy it for each customer and replace the placeholders in your
 | `aml-screening-name-screening` | 8081 | `/screening` | Online name screening |
 | `aml-screening-adhoc-notifier` | 8083 | `/adhoc` | Ad hoc alerts |
 | `aml-screening-batch-screening` | 8184 | `/batchnotifier` | Batch screening |
+| `aml-screening-disposition-feedback` | 8082 | `/dispositionfeedback` | Sends alert decisions back to the calling system |
 | `aml-screening-online-notifier` | 8183 | none | Sends online alerts to SAS |
 | `aml-screening-offline-notifier` | 8186 | none | Sends offline alerts to SAS |
 | `aml-screening-swift-gateway` | 8087 | none | SWIFT messages |
@@ -46,7 +47,7 @@ You need:
 - The shared volume (PVC) that SAS Studio uses for data. The import job writes its logs there
 - `ds-encryptor-1.0.0.jar` from the development team
 
-The default settings request about 5 CPU cores and 16 GiB of memory in total.
+The default settings request about 5.5 CPU cores and 18 GiB of memory in total.
 
 ## Deployment steps
 
@@ -71,7 +72,7 @@ Use a new tag every time you change something in `images/solr/`.
 
 The registry must contain these images, with exactly these names:
 
-`name-screening`, `batch-screening`, `adhoc-notifier`, `online-notifier`, `offline-notifier`, `swift-gateway`, `swift-notifier`, `zookeeper-server`
+`name-screening`, `batch-screening`, `adhoc-notifier`, `disposition-feedback`, `online-notifier`, `offline-notifier`, `swift-gateway`, `swift-notifier`, `zookeeper-server`
 
 ### 4. Encrypt the passwords
 
@@ -103,6 +104,7 @@ grep -rnE '\{\{ [A-Z_]+ \}\}' --exclude-dir=.git --exclude-dir=docs .
 | `DATASCIENCE_SECRET_KEY` | The secret key from step 4 |
 | `SAS_CLIENT_ID` | SAS Logon client ID |
 | `SAS_USERNAME` | SAS user that creates the alerts |
+| `STATUS_CALLBACK_URL`, `STATUS_CALLBACK_COUNTERPARTY_CODE` | Where disposition feedback sends the decisions, and the code it sends with them |
 | `DATA_ACCESS_PVC_NAME` | The shared volume (PVC) that SAS Studio uses |
 | `RWO_STORAGE_CLASS_NAME`, `RWX_STORAGE_CLASS_NAME` | Storage classes |
 

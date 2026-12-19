@@ -31,6 +31,7 @@ Still manual: the **first full load** of Solr, encrypting the passwords, and add
 | `name-screening` | `aml-screening-name-screening` | `name-screening` |
 | `batch-screening` | `aml-screening-batch-screening` | `batch-screening` |
 | `adhoc-notifier` | `aml-screening-adhoc-notifier` | `adhoc-notifier` |
+| `disposition-feedback` | `aml-screening-disposition-feedback` | `disposition-feedback` |
 | `online-notifier` | `aml-screening-online-notifier` | `online-notifier` |
 | `offline-notifier` | `aml-screening-offline-notifier` | `offline-notifier` |
 | `swift` | `aml-screening-swift-gateway` | `swift-gateway` |
@@ -50,6 +51,7 @@ Still manual: the **first full load** of Solr, encrypting the passwords, and add
 - The host entry with a fixed IP is gone. Hostnames must resolve through DNS.
 - Health checks and CPU and memory limits were added. The Java services are limited to 3 GiB.
 - The `online-notifier` Service pointed to the wrong port (8082) and the wrong pods. It now uses 8183.
+- `disposition-feedback` reads the callback URL and counterparty code from its properties file, no longer from environment variables with built-in defaults.
 - The two SWIFT services were turned off. They are now included, and can be turned off.
 
 **Solr**

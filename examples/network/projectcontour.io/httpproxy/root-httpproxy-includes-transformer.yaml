@@ -16,6 +16,11 @@ patch: |-
   - op: add
     path: /spec/includes/-
     value:
+      name: aml-screening-disposition-feedback
+      namespace: "{{ AML_SCREENING_NAMESPACE }}"
+  - op: add
+    path: /spec/includes/-
+    value:
       name: aml-screening-name-screening
       namespace: "{{ AML_SCREENING_NAMESPACE }}"
   - op: add

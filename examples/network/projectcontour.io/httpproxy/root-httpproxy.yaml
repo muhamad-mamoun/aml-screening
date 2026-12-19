@@ -12,5 +12,6 @@ spec:
   includes:
   - name: aml-screening-adhoc-notifier
   - name: aml-screening-batch-screening
+  - name: aml-screening-disposition-feedback
   - name: aml-screening-name-screening
   - name: aml-screening-solr-server

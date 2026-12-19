@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aml-screening-disposition-feedback
+  labels:
+    app.kubernetes.io/name: aml-screening-disposition-feedback
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: aml-screening-disposition-feedback
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: aml-screening-disposition-feedback
+    spec:
+      tolerations:
+      - key: workload.sas.com/class
+        operator: Equal
+        value: aml-screening
+        effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: workload.sas.com/class
+                operator: In
+                values:
+                - aml-screening
+      imagePullSecrets:
+      - name: aml-screening-image-pull-secret
+      containers:
+      - name: disposition-feedback
+        image: disposition-feedback
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8082
+          protocol: TCP
+        resources:
+          requests:
+            cpu: 250m
+            memory: 1Gi
+          limits:
+            cpu: 1
+            memory: 3Gi
+        startupProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 30
+        readinessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 2
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 20
+          timeoutSeconds: 2
+          failureThreshold: 3
+        securityContext:
+          allowPrivilegeEscalation: false
+        volumeMounts:
+        - name: config
+          mountPath: /app/config/application-common.properties
+          subPath: common.secret.properties
+          readOnly: true
+        - name: config
+          mountPath: /app/config/application-disposition-feedback.properties
+          subPath: disposition-feedback.properties
+          readOnly: true
+      volumes:
+      - name: config
+        projected:
+          sources:
+          - secret:
+              name: aml-screening-common-secret
+          - configMap:
+              name: aml-screening-disposition-feedback-config

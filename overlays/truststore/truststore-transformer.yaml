@@ -114,6 +114,16 @@ replacements:
     - spec.template.spec.initContainers.[name=truststore].image
 - source:
     kind: Deployment
+    name: aml-screening-disposition-feedback
+    fieldPath: spec.template.spec.containers.0.image
+  targets:
+  - select:
+      kind: Deployment
+      name: aml-screening-disposition-feedback
+    fieldPaths:
+    - spec.template.spec.initContainers.[name=truststore].image
+- source:
+    kind: Deployment
     name: aml-screening-offline-notifier
     fieldPath: spec.template.spec.containers.0.image
   targets:

@@ -28,6 +28,15 @@ imageTag:
 apiVersion: builtin
 kind: ImageTagTransformer
 metadata:
+  name: image-transformer-aml-screening-disposition-feedback-mirror
+imageTag:
+  name: disposition-feedback
+  newName: "{{ REGISTRY_HOSTNAME }}/{{ REPOSITORY_PATH }}/disposition-feedback"
+  newTag: "{{ DISPOSITION_FEEDBACK_IMAGE_TAG }}"
+---
+apiVersion: builtin
+kind: ImageTagTransformer
+metadata:
   name: image-transformer-aml-screening-online-notifier-mirror
 imageTag:
   name: online-notifier

@@ -20,6 +20,13 @@ configMapGenerator:
     labels:
       app.kubernetes.io/name: aml-screening-adhoc-notifier
 
+- name: aml-screening-disposition-feedback-config
+  files:
+  - configmaps/disposition-feedback.properties
+  options:
+    labels:
+      app.kubernetes.io/name: aml-screening-disposition-feedback
+
 - name: aml-screening-offline-notifier-config
   files:
   - configmaps/offline-notifier.properties
