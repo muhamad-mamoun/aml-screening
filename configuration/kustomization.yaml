@@ -2,8 +2,7 @@ resources:
 - common-config.yaml
 
 # The services read aml-screening-config and aml-screening-secret as environment
-# variables. The transformers read aml-screening-build-config, which holds all of
-# config.properties but exists only during the build: it is not deployed.
+# variables.
 configMapGenerator:
 - name: aml-screening-config
   envs:
@@ -11,13 +10,6 @@ configMapGenerator:
   options:
     labels:
       app.kubernetes.io/name: aml-screening-config
-
-- name: aml-screening-build-config
-  envs:
-  - config.properties
-  options:
-    annotations:
-      config.kubernetes.io/local-config: "true"
 
 secretGenerator:
 - name: aml-screening-secret
@@ -37,49 +29,3 @@ secretGenerator:
 
 generators:
 - tls-certificates/trusted-certificates.yaml
-
-# The services do not need the values that only the build uses. Without them,
-# changing an image tag restarts only the service that uses it.
-patches:
-- target:
-    kind: ConfigMap
-    name: aml-screening-config
-  patch: |-
-    - op: remove
-      path: /data/AML_SCREENING_HOSTNAME
-    - op: remove
-      path: /data/IMAGE_REGISTRY_HOSTNAME
-    - op: remove
-      path: /data/IMAGE_REPOSITORY_PATH
-    - op: remove
-      path: /data/NAME_SCREENING_IMAGE_TAG
-    - op: remove
-      path: /data/BATCH_SCREENING_IMAGE_TAG
-    - op: remove
-      path: /data/ADHOC_NOTIFIER_IMAGE_TAG
-    - op: remove
-      path: /data/DISPOSITION_FEEDBACK_IMAGE_TAG
-    - op: remove
-      path: /data/ONLINE_NOTIFIER_IMAGE_TAG
-    - op: remove
-      path: /data/OFFLINE_NOTIFIER_IMAGE_TAG
-    - op: remove
-      path: /data/SWIFT_GATEWAY_IMAGE_TAG
-    - op: remove
-      path: /data/SWIFT_NOTIFIER_IMAGE_TAG
-    - op: remove
-      path: /data/SOLR_SERVER_IMAGE_TAG
-    - op: remove
-      path: /data/ZOOKEEPER_SERVER_IMAGE_TAG
-    - op: remove
-      path: /data/INGRESS_CLASS_NAME
-    - op: remove
-      path: /data/NODE_TAINT_KEY
-    - op: remove
-      path: /data/NODE_TAINT_VALUE
-    - op: remove
-      path: /data/RWO_STORAGE_CLASS_NAME
-    - op: remove
-      path: /data/RWX_STORAGE_CLASS_NAME
-    - op: remove
-      path: /data/SAS_DATA_PVC_NAME

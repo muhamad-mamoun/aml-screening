@@ -1,235 +1,89 @@
-# Image names, from the values in configuration/. The transformers run in this
-# order: the tag of each image, then the path and the registry before its name.
 apiVersion: builtin
-kind: ReplacementTransformer
+kind: ImageTagTransformer
 metadata:
-  name: aml-screening-image-tags
-replacements:
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.NAME_SCREENING_IMAGE_TAG
-  targets:
-  - select:
-      kind: Deployment
-      name: aml-screening-name-screening
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    - spec.template.spec.initContainers.*.image
-    options:
-      delimiter: ":"
-      index: 1
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.BATCH_SCREENING_IMAGE_TAG
-  targets:
-  - select:
-      kind: Deployment
-      name: aml-screening-batch-screening
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    - spec.template.spec.initContainers.*.image
-    options:
-      delimiter: ":"
-      index: 1
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.ADHOC_NOTIFIER_IMAGE_TAG
-  targets:
-  - select:
-      kind: Deployment
-      name: aml-screening-adhoc-notifier
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    - spec.template.spec.initContainers.*.image
-    options:
-      delimiter: ":"
-      index: 1
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.DISPOSITION_FEEDBACK_IMAGE_TAG
-  targets:
-  - select:
-      kind: Deployment
-      name: aml-screening-disposition-feedback
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    - spec.template.spec.initContainers.*.image
-    options:
-      delimiter: ":"
-      index: 1
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.ONLINE_NOTIFIER_IMAGE_TAG
-  targets:
-  - select:
-      kind: Deployment
-      name: aml-screening-online-notifier
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    - spec.template.spec.initContainers.*.image
-    options:
-      delimiter: ":"
-      index: 1
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.OFFLINE_NOTIFIER_IMAGE_TAG
-  targets:
-  - select:
-      kind: Deployment
-      name: aml-screening-offline-notifier
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    - spec.template.spec.initContainers.*.image
-    options:
-      delimiter: ":"
-      index: 1
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.SWIFT_GATEWAY_IMAGE_TAG
-  targets:
-  - select:
-      kind: Deployment
-      name: aml-screening-swift-gateway
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    - spec.template.spec.initContainers.*.image
-    options:
-      delimiter: ":"
-      index: 1
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.SWIFT_NOTIFIER_IMAGE_TAG
-  targets:
-  - select:
-      kind: Deployment
-      name: aml-screening-swift-notifier
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    - spec.template.spec.initContainers.*.image
-    options:
-      delimiter: ":"
-      index: 1
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.SOLR_SERVER_IMAGE_TAG
-  targets:
-  - select:
-      kind: StatefulSet
-      name: aml-screening-solr-server
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    options:
-      delimiter: ":"
-      index: 1
-  - select:
-      kind: Job
-      name: aml-screening-solr-initialization
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    options:
-      delimiter: ":"
-      index: 1
-  - select:
-      kind: CronJob
-      name: aml-screening-solr-import
-    fieldPaths:
-    - spec.jobTemplate.spec.template.spec.containers.*.image
-    options:
-      delimiter: ":"
-      index: 1
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.ZOOKEEPER_SERVER_IMAGE_TAG
-  targets:
-  - select:
-      kind: StatefulSet
-      name: aml-screening-zookeeper-server
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    options:
-      delimiter: ":"
-      index: 1
+  name: image-transformer-aml-screening-name-screening-mirror
+imageTag:
+  name: name-screening
+  newName: "{{ IMAGE_REGISTRY_HOSTNAME }}/{{ IMAGE_REPOSITORY_PATH }}/name-screening"
+  newTag: "{{ NAME_SCREENING_IMAGE_TAG }}"
 ---
 apiVersion: builtin
-kind: ReplacementTransformer
+kind: ImageTagTransformer
 metadata:
-  name: aml-screening-image-registry
-replacements:
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.IMAGE_REPOSITORY_PATH
-  targets:
-  - select:
-      kind: Deployment
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    - spec.template.spec.initContainers.*.image
-    options:
-      delimiter: /
-      index: -1
-  - select:
-      kind: StatefulSet
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    options:
-      delimiter: /
-      index: -1
-  - select:
-      kind: Job
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    options:
-      delimiter: /
-      index: -1
-  - select:
-      kind: CronJob
-    fieldPaths:
-    - spec.jobTemplate.spec.template.spec.containers.*.image
-    options:
-      delimiter: /
-      index: -1
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.IMAGE_REGISTRY_HOSTNAME
-  targets:
-  - select:
-      kind: Deployment
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    - spec.template.spec.initContainers.*.image
-    options:
-      delimiter: /
-      index: -1
-  - select:
-      kind: StatefulSet
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    options:
-      delimiter: /
-      index: -1
-  - select:
-      kind: Job
-    fieldPaths:
-    - spec.template.spec.containers.*.image
-    options:
-      delimiter: /
-      index: -1
-  - select:
-      kind: CronJob
-    fieldPaths:
-    - spec.jobTemplate.spec.template.spec.containers.*.image
-    options:
-      delimiter: /
-      index: -1
+  name: image-transformer-aml-screening-batch-screening-mirror
+imageTag:
+  name: batch-screening
+  newName: "{{ IMAGE_REGISTRY_HOSTNAME }}/{{ IMAGE_REPOSITORY_PATH }}/batch-screening"
+  newTag: "{{ BATCH_SCREENING_IMAGE_TAG }}"
+---
+apiVersion: builtin
+kind: ImageTagTransformer
+metadata:
+  name: image-transformer-aml-screening-adhoc-notifier-mirror
+imageTag:
+  name: adhoc-notifier
+  newName: "{{ IMAGE_REGISTRY_HOSTNAME }}/{{ IMAGE_REPOSITORY_PATH }}/adhoc-notifier"
+  newTag: "{{ ADHOC_NOTIFIER_IMAGE_TAG }}"
+---
+apiVersion: builtin
+kind: ImageTagTransformer
+metadata:
+  name: image-transformer-aml-screening-disposition-feedback-mirror
+imageTag:
+  name: disposition-feedback
+  newName: "{{ IMAGE_REGISTRY_HOSTNAME }}/{{ IMAGE_REPOSITORY_PATH }}/disposition-feedback"
+  newTag: "{{ DISPOSITION_FEEDBACK_IMAGE_TAG }}"
+---
+apiVersion: builtin
+kind: ImageTagTransformer
+metadata:
+  name: image-transformer-aml-screening-online-notifier-mirror
+imageTag:
+  name: online-notifier
+  newName: "{{ IMAGE_REGISTRY_HOSTNAME }}/{{ IMAGE_REPOSITORY_PATH }}/online-notifier"
+  newTag: "{{ ONLINE_NOTIFIER_IMAGE_TAG }}"
+---
+apiVersion: builtin
+kind: ImageTagTransformer
+metadata:
+  name: image-transformer-aml-screening-offline-notifier-mirror
+imageTag:
+  name: offline-notifier
+  newName: "{{ IMAGE_REGISTRY_HOSTNAME }}/{{ IMAGE_REPOSITORY_PATH }}/offline-notifier"
+  newTag: "{{ OFFLINE_NOTIFIER_IMAGE_TAG }}"
+---
+apiVersion: builtin
+kind: ImageTagTransformer
+metadata:
+  name: image-transformer-aml-screening-swift-notifier-mirror
+imageTag:
+  name: swift-notifier
+  newName: "{{ IMAGE_REGISTRY_HOSTNAME }}/{{ IMAGE_REPOSITORY_PATH }}/swift-notifier"
+  newTag: "{{ SWIFT_NOTIFIER_IMAGE_TAG }}"
+---
+apiVersion: builtin
+kind: ImageTagTransformer
+metadata:
+  name: image-transformer-aml-screening-swift-gateway-mirror
+imageTag:
+  name: swift-gateway
+  newName: "{{ IMAGE_REGISTRY_HOSTNAME }}/{{ IMAGE_REPOSITORY_PATH }}/swift-gateway"
+  newTag: "{{ SWIFT_GATEWAY_IMAGE_TAG }}"
+---
+apiVersion: builtin
+kind: ImageTagTransformer
+metadata:
+  name: image-transformer-aml-screening-solr-server-mirror
+imageTag:
+  name: solr-server
+  newName: "{{ IMAGE_REGISTRY_HOSTNAME }}/{{ IMAGE_REPOSITORY_PATH }}/solr-server"
+  newTag: "{{ SOLR_SERVER_IMAGE_TAG }}"
+---
+apiVersion: builtin
+kind: ImageTagTransformer
+metadata:
+  name: image-transformer-aml-screening-zookeeper-server-mirror
+imageTag:
+  name: zookeeper-server
+  newName: "{{ IMAGE_REGISTRY_HOSTNAME }}/{{ IMAGE_REPOSITORY_PATH }}/zookeeper-server"
+  newTag: "{{ ZOOKEEPER_SERVER_IMAGE_TAG }}"

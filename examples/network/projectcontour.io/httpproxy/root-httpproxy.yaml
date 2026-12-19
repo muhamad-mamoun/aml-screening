@@ -6,7 +6,7 @@ metadata:
     app.kubernetes.io/name: aml-screening-httpproxy-root
 spec:
   virtualhost:
-    fqdn: AML_SCREENING_HOSTNAME
+    fqdn: "{{ AML_SCREENING_HOSTNAME }}"
     # TLS is off. To turn it on, uncomment these two lines. Use
     # sas-ingress-certificate in the SAS Viya namespace, or
     # aml-screening-ingress-certificate in a separate namespace.

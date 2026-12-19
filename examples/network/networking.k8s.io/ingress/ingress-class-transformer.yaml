@@ -1,17 +1,12 @@
 apiVersion: builtin
-kind: ReplacementTransformer
+kind: PatchTransformer
 metadata:
   name: aml-screening-ingress-class
-replacements:
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.INGRESS_CLASS_NAME
-  targets:
-  - select:
-      group: networking.k8s.io
-      kind: Ingress
-    fieldPaths:
-    - spec.ingressClassName
-    options:
-      create: true
+patch: |-
+  - op: add
+    path: /spec/ingressClassName
+    value: "{{ INGRESS_CLASS_NAME }}"
+target:
+  group: networking.k8s.io
+  kind: Ingress
+  labelSelector: app.kubernetes.io/part-of=aml-screening

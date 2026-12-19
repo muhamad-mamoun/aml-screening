@@ -2,18 +2,24 @@
 # PVC of SAS Studio. In a separate namespace, use
 # solr-import-remove-data-pvc-transformer.yaml instead.
 apiVersion: builtin
-kind: ReplacementTransformer
+kind: PatchTransformer
 metadata:
   name: aml-screening-solr-import-data-pvc
-replacements:
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.SAS_DATA_PVC_NAME
-  targets:
-  - select:
-      group: batch
-      kind: CronJob
-      name: aml-screening-solr-import
-    fieldPaths:
-    - spec.jobTemplate.spec.template.spec.volumes.[name=data-access].persistentVolumeClaim.claimName
+patch: |-
+  apiVersion: batch/v1
+  kind: CronJob
+  metadata:
+    name: aml-screening-solr-import
+  spec:
+    jobTemplate:
+      spec:
+        template:
+          spec:
+            volumes:
+            - name: data-access
+              persistentVolumeClaim:
+                claimName: "{{ SAS_DATA_PVC_NAME }}"
+target:
+  group: batch
+  kind: CronJob
+  name: aml-screening-solr-import

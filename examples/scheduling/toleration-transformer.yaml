@@ -1,5 +1,3 @@
-# Lets every workload run on nodes with another taint: NODE_TAINT_KEY and
-# NODE_TAINT_VALUE in configuration/config.properties
 apiVersion: builtin
 kind: PatchTransformer
 metadata:
@@ -8,9 +6,9 @@ patch: |-
   - op: add
     path: /spec/template/spec/tolerations/-
     value:
-      key: NODE_TAINT_KEY
+      key: "{{ NODE_TAINT_KEY }}"
       operator: Equal
-      value: NODE_TAINT_VALUE
+      value: "{{ NODE_TAINT_VALUE }}"
       effect: NoSchedule
 target:
   group: apps
@@ -24,9 +22,9 @@ patch: |-
   - op: add
     path: /spec/template/spec/tolerations/-
     value:
-      key: NODE_TAINT_KEY
+      key: "{{ NODE_TAINT_KEY }}"
       operator: Equal
-      value: NODE_TAINT_VALUE
+      value: "{{ NODE_TAINT_VALUE }}"
       effect: NoSchedule
 target:
   group: batch
@@ -40,67 +38,10 @@ patch: |-
   - op: add
     path: /spec/jobTemplate/spec/template/spec/tolerations/-
     value:
-      key: NODE_TAINT_KEY
+      key: "{{ NODE_TAINT_KEY }}"
       operator: Equal
-      value: NODE_TAINT_VALUE
+      value: "{{ NODE_TAINT_VALUE }}"
       effect: NoSchedule
 target:
   group: batch
   kind: CronJob
----
-# Sets the value first, because the key is used to find the toleration
-apiVersion: builtin
-kind: ReplacementTransformer
-metadata:
-  name: aml-screening-toleration-values
-replacements:
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.NODE_TAINT_VALUE
-  targets:
-  - select:
-      group: apps
-      kind: Deployment
-    fieldPaths:
-    - spec.template.spec.tolerations.[key=NODE_TAINT_KEY].value
-  - select:
-      group: apps
-      kind: StatefulSet
-    fieldPaths:
-    - spec.template.spec.tolerations.[key=NODE_TAINT_KEY].value
-  - select:
-      group: batch
-      kind: Job
-    fieldPaths:
-    - spec.template.spec.tolerations.[key=NODE_TAINT_KEY].value
-  - select:
-      group: batch
-      kind: CronJob
-    fieldPaths:
-    - spec.jobTemplate.spec.template.spec.tolerations.[key=NODE_TAINT_KEY].value
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.NODE_TAINT_KEY
-  targets:
-  - select:
-      group: apps
-      kind: Deployment
-    fieldPaths:
-    - spec.template.spec.tolerations.[key=NODE_TAINT_KEY].key
-  - select:
-      group: apps
-      kind: StatefulSet
-    fieldPaths:
-    - spec.template.spec.tolerations.[key=NODE_TAINT_KEY].key
-  - select:
-      group: batch
-      kind: Job
-    fieldPaths:
-    - spec.template.spec.tolerations.[key=NODE_TAINT_KEY].key
-  - select:
-      group: batch
-      kind: CronJob
-    fieldPaths:
-    - spec.jobTemplate.spec.template.spec.tolerations.[key=NODE_TAINT_KEY].key

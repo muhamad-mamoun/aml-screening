@@ -1,17 +1,11 @@
 apiVersion: builtin
-kind: ReplacementTransformer
+kind: PatchTransformer
 metadata:
   name: aml-screening-rwo-storageclass
-replacements:
-- source:
-    kind: ConfigMap
-    name: aml-screening-build-config
-    fieldPath: data.RWO_STORAGE_CLASS_NAME
-  targets:
-  - select:
-      group: apps
-      kind: StatefulSet
-    fieldPaths:
-    - spec.volumeClaimTemplates.0.spec.storageClassName
-    options:
-      create: true
+patch: |-
+  - op: add
+    path: /spec/volumeClaimTemplates/0/spec/storageClassName
+    value: "{{ RWO_STORAGE_CLASS_NAME }}"
+target:
+  group: apps
+  kind: StatefulSet
