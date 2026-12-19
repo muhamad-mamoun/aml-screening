@@ -32,7 +32,7 @@ Two jobs support Solr:
 | `configuration/` | Application settings, passwords, registry login, certificates |
 | `base/` | The services |
 | `overlays/` | Public access, Java truststore, SWIFT storage |
-| `examples/` | Image registry, storage classes, network extras |
+| `examples/` | Image registry, storage classes, network extras, node tolerations |
 | `images/solr/` | Files to build the Solr image |
 
 ## Before you start
@@ -221,10 +221,24 @@ AML Screening can run in the SAS Viya namespace. Keep these rules:
 
 - **Keep the two deployments separate.** Build and apply each one from its own folder. Do not add this project to the `resources` of the SAS Viya `kustomization.yaml`.
 - **Set both namespace placeholders to the same value**: `AML_SCREENING_NAMESPACE` and `SAS_VIYA_NAMESPACE`.
-- **Check the node taints.** The pods only tolerate the taint `workload.sas.com/class=aml-screening`. If your nodes have others, such as a market or environment taint, add the tolerations to all the workloads.
+- **Check the node taints.** The pods only tolerate the taint `workload.sas.com/class=aml-screening`. If your nodes have others, such as a market or environment taint, see [Tolerating another node taint](#tolerating-another-node-taint).
 - **Check quotas and security rules** of the namespace. On OpenShift, Solr and ZooKeeper use the fixed group IDs 8983 and 1000, which the default security constraint does not allow.
 - **Stopping SAS Viya does not stop AML Screening.** The SAS stop and start jobs ignore these services.
 - **Deleting the namespace deletes both**, including the Solr data.
+
+## Tolerating another node taint
+
+By default the pods only tolerate the taint `workload.sas.com/class=aml-screening`. To let every workload also run on nodes with another taint:
+
+1. In `examples/scheduling/toleration-transformer.yaml`, replace `TOLERATION_KEY` and `TOLERATION_VALUE` with the key and value of the taint. It is written for the `NoSchedule` effect; change `effect` if the taint uses another one.
+2. Add the file under `transformers` in the root `kustomization.yaml`:
+
+   ```yaml
+   transformers:
+   - examples/scheduling/toleration-transformer.yaml
+   ```
+
+For a second taint, copy the file, give its three transformers new `metadata.name` values, and add the copy too.
 
 ## Updating
 

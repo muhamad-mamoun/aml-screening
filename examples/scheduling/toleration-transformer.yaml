@@ -1,0 +1,47 @@
+apiVersion: builtin
+kind: PatchTransformer
+metadata:
+  name: aml-screening-toleration-apps
+patch: |-
+  - op: add
+    path: /spec/template/spec/tolerations/-
+    value:
+      key: "{{ TOLERATION_KEY }}"
+      operator: Equal
+      value: "{{ TOLERATION_VALUE }}"
+      effect: NoSchedule
+target:
+  group: apps
+  kind: Deployment|StatefulSet
+---
+apiVersion: builtin
+kind: PatchTransformer
+metadata:
+  name: aml-screening-toleration-jobs
+patch: |-
+  - op: add
+    path: /spec/template/spec/tolerations/-
+    value:
+      key: "{{ TOLERATION_KEY }}"
+      operator: Equal
+      value: "{{ TOLERATION_VALUE }}"
+      effect: NoSchedule
+target:
+  group: batch
+  kind: Job
+---
+apiVersion: builtin
+kind: PatchTransformer
+metadata:
+  name: aml-screening-toleration-cronjobs
+patch: |-
+  - op: add
+    path: /spec/jobTemplate/spec/template/spec/tolerations/-
+    value:
+      key: "{{ TOLERATION_KEY }}"
+      operator: Equal
+      value: "{{ TOLERATION_VALUE }}"
+      effect: NoSchedule
+target:
+  group: batch
+  kind: CronJob
