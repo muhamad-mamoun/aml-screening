@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aml-screening-disposition-feedback-config
+  labels:
+    app.kubernetes.io/name: aml-screening-disposition-feedback
+data:
+  disposition-feedback.properties: |-
+    spring.application.name=aml-screening-disposition-feedback
+    spring.config.import=application-common.properties
+    server.port=8082
+    disposition-feedback.status-callback.url=${DISPOSITION_CALLBACK_URL}
+    disposition-feedback.status-callback.counterparty-code=${DISPOSITION_CALLBACK_COUNTERPARTY_CODE}
+    disposition-feedback.status-callback.connect-timeout=3s
+    disposition-feedback.status-callback.read-timeout=10s
+    disposition-feedback.disposition-ids.confirmed-hit=confirm_hit_final_online
+    disposition-feedback.disposition-ids.false-positive=false_positive_final_online

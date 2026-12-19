@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aml-screening-name-screening-config
+  labels:
+    app.kubernetes.io/name: aml-screening-name-screening
+data:
+  name-screening.properties: |-
+    spring.application.name=aml-screening-name-screening
+    spring.config.import=application-common.properties
+    server.port=8081
+    refresh.sync.fixedRateMs=7200000
+    online-screening.executor.core-pool-size=10
+    online-screening.executor.max-pool-size=50
+    online-screening.executor.queue-capacity=200
+    online-screening.executor.thread-name-prefix=online-screening-

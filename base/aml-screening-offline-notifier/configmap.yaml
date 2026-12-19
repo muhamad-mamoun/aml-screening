@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aml-screening-offline-notifier-config
+  labels:
+    app.kubernetes.io/name: aml-screening-offline-notifier
+data:
+  offline-notifier.properties: |-
+    spring.application.name=aml-screening-offline-notifier
+    spring.config.import=application-common.properties
+    server.port=8186
+    refresh.sync.fixedRateMs=60000
+    notifier.mode=offline

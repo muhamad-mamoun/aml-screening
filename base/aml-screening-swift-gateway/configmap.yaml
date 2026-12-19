@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aml-screening-swift-gateway-config
+  labels:
+    app.kubernetes.io/name: aml-screening-swift-gateway
+data:
+  swift-gateway.properties: |-
+    spring.application.name=aml-screening-swift-gateway
+    spring.config.import=application-common.properties
+    server.port=8087
+    watch.directory.in=src/swift-target/IN
+    watch.directory.out=src/swift-target/OUT
