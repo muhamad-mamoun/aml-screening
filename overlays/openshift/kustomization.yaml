@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+# Runs the workloads under the security context constraints included in
+# OpenShift. Solr, ZooKeeper and the Solr import keep their fixed, non-root
+# user IDs, which need nonroot-v2. The others use the default, restricted-v2.
+resources:
+- service-account.yaml
+- role-binding.yaml
+
+patches:
+- path: solr-server-patch.yaml
+- path: solr-import-patch.yaml
+- path: zookeeper-server-patch.yaml
+- path: batch-screening-patch.yaml

@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aml-screening-batch-screening
+spec:
+  template:
+    spec:
+      # Folders the service writes to, which a random user ID cannot create
+      # under /app
+      containers:
+      - name: batch-screening
+        volumeMounts:
+        - name: reports
+          mountPath: /app/reports
+        - name: retry-input
+          mountPath: /app/retry-input
+      volumes:
+      - name: reports
+        emptyDir: {}
+      - name: retry-input
+        emptyDir: {}

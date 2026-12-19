@@ -1,0 +1,12 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: aml-screening-solr-import
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: aml-screening-solr
+          securityContext:
+            runAsUser: 8983

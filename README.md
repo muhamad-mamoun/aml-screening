@@ -31,7 +31,7 @@ Two jobs support Solr:
 | `kustomization.yaml` | Start here: selects what is deployed |
 | `configuration/` | Application settings, passwords, registry login, certificates |
 | `base/` | The services |
-| `overlays/` | Public access, Java truststore, SWIFT storage |
+| `overlays/` | Public access, Java truststore, SWIFT storage, OpenShift |
 | `examples/` | Image registry, storage classes, network extras, node tolerations |
 | `images/solr/` | Files to build the Solr image |
 
@@ -164,6 +164,8 @@ In the root `kustomization.yaml`, keep **one** of these lines under `resources`:
 | Contour (default) | `overlays/network/projectcontour.io/httpproxy` |
 | NGINX Ingress | `overlays/network/networking.k8s.io/ingress` |
 | OpenShift Route | `overlays/network/route.openshift.io/route` |
+
+On OpenShift, also turn on the [OpenShift component](#openshift).
 
 **Contour needs one more step.** The services are not reachable until a root proxy includes them. To publish them on the SAS Viya hostname:
 
@@ -347,7 +349,7 @@ Both work, and nothing in this project conflicts with SAS Viya: the names, label
 - **The services reach SAS Viya through its public hostname**, so they work from any namespace.
 - **Check the node taints.** The pods only tolerate the taint `workload.sas.com/class=aml-screening`. If your nodes have others, such as a market or environment taint, see [Tolerating another node taint](#tolerating-another-node-taint).
 - **Stopping SAS Viya does not stop AML Screening.** The SAS stop and start jobs ignore these services.
-- **On OpenShift**, Solr and ZooKeeper use the fixed group IDs 8983 and 1000, which the default security constraint does not allow.
+- **On OpenShift**, turn on the OpenShift component. See [OpenShift](#openshift).
 
 | | SAS Viya namespace | Separate namespace |
 |---|---|---|
@@ -370,6 +372,40 @@ By default the pods only tolerate the taint `workload.sas.com/class=aml-screenin
    ```
 
 For a second taint, copy the file, give its three transformers new `metadata.name` values, and add the copy too.
+
+## OpenShift
+
+OpenShift controls which user IDs a pod can use with security context constraints (SCC). The default one, `restricted-v2`, allows only random IDs, but Solr, ZooKeeper and the Solr import need fixed ones. The OpenShift component runs those three with `nonroot-v2`, which is included in OpenShift and never allows root.
+
+Add it to the root `kustomization.yaml`. If `components` is already there, for example for the SWIFT shared storage, add the line to the same list:
+
+```yaml
+components:
+- overlays/openshift
+```
+
+| Workload | Change |
+|---|---|
+| Solr, Solr import | Run as user 8983, with the service account `aml-screening-solr` |
+| ZooKeeper | Runs as user 1000, with the same service account |
+| Batch screening | Writable `reports` and `retry-input` folders. They are emptied when the pod is replaced |
+
+**A cluster administrator must approve this once per namespace.** The component contains the RoleBinding `aml-screening-solr-nonroot-v2`, which usually only an administrator can create. If you are not one, ask an administrator to apply [overlays/openshift/role-binding.yaml](overlays/openshift/role-binding.yaml), with its placeholder replaced, before you deploy:
+
+```sh
+kubectl -n <namespace> apply -f overlays/openshift/role-binding.yaml
+```
+
+After you build and apply (step 10), check that the pods use it. The output must be `nonroot-v2`:
+
+```sh
+kubectl -n <namespace> get pod aml-screening-solr-server-0 aml-screening-zookeeper-server-0 \
+  -o jsonpath='{range .items[*]}{.metadata.annotations.openshift\.io/scc}{"\n"}{end}'
+```
+
+If these pods are not created, the RoleBinding is missing: `kubectl -n <namespace> describe statefulset aml-screening-solr-server` shows the reason.
+
+The other services run as a random user and are not changed. Name screening and disposition feedback were checked: any user can write to their log folder. Check the logs of the notifiers and the SWIFT gateway for `Permission denied` after the first deployment.
 
 ## Updating
 

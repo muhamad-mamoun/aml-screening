@@ -1,0 +1,16 @@
+# Lets the service account use the nonroot-v2 security context constraint.
+# Usually only a cluster administrator can create it.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: aml-screening-solr-nonroot-v2
+  labels:
+    app.kubernetes.io/name: aml-screening-solr
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:openshift:scc:nonroot-v2
+subjects:
+- kind: ServiceAccount
+  name: aml-screening-solr
+  namespace: "{{ AML_SCREENING_NAMESPACE }}"

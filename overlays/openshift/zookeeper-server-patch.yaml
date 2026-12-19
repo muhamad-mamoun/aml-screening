@@ -1,0 +1,10 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: aml-screening-zookeeper-server
+spec:
+  template:
+    spec:
+      serviceAccountName: aml-screening-solr
+      securityContext:
+        runAsUser: 1000
