@@ -47,11 +47,11 @@ Still manual: the **first full load** of Solr, encrypting the passwords, and add
 
 - The public prefix is removed before the request reaches the service: `/screening/api/v1/...` arrives as `/api/v1/...`.
 - The services reach Solr and ZooKeeper inside the cluster, no longer through the public URL.
-- `application-common.properties` is stored as a Secret, because it contains credentials.
+- The properties files contain no hostnames or credentials. They use variables such as `${AML_DB_HOSTNAME}`, which the service reads from its environment when it starts. Do the same for new settings that change per customer.
 - The host entry with a fixed IP is gone. Hostnames must resolve through DNS.
 - Health checks and CPU and memory limits were added. The Java services are limited to 3 GiB.
 - The `online-notifier` Service pointed to the wrong port (8082) and the wrong pods. It now uses 8183.
-- `disposition-feedback` reads the callback URL and counterparty code from its properties file, no longer from environment variables with built-in defaults.
+- `disposition-feedback` no longer has built-in defaults for the callback URL and counterparty code. They must be set for each customer.
 - The two SWIFT services were turned off. They are now included, and can be turned off.
 
 **Solr**
