@@ -1,14 +1,26 @@
 #!/bin/bash
 set -uo pipefail
 umask 022
-trap 'echo "Interrupted"; exit 143' TERM INT
 
-: "${SOLR_URL:?SOLR_URL is not set}"
-: "${LOG_DIR:?LOG_DIR is not set}"
+COMPONENT="solr-import"
+LOG_FILE=/dev/null
 MAX_WAIT_SECONDS="${MAX_WAIT_SECONDS:-1800}"
 POLL_INTERVAL_SECONDS="${POLL_INTERVAL_SECONDS:-5}"
+PROGRESS_LOG_INTERVAL_SECONDS=60
 START_TIMEOUT_SECONDS=30
 MAX_REQUEST_FAILURES=12
+
+# Collection, import type and parameters, in the order they run
+IMPORTS=(
+  "delta-watchlist full-import commit=true&clean=true"
+  "High_Risk_Country delta-import commit=true"
+  "entity_identifier delta-import commit=true"
+  "Individual_entity delta-import commit=true"
+  "org_entity delta-import commit=true"
+  "delta-party-dim full-import commit=true&clean=true"
+  "party-dim delta-import commit=true"
+  "entity delta-import commit=true"
+)
 
 TOTAL=0
 FAILED=()
@@ -16,20 +28,17 @@ WARNED=()
 STATUS_JSON=""
 RESULT=""
 DETAILS=""
+PREFIX=""
 
-LOG_FILE="$LOG_DIR/solr-import-$(date +%Y-%m-%d).log"
-if ! { mkdir -p "$LOG_DIR" && : >> "$LOG_FILE"; }; then
-  echo "WARNING: cannot write to $LOG_FILE, logging to the pod output only"
-  LOG_FILE=/dev/null
-fi
-
+# Format: <time> <level> [<component>] <message>, always on one line
 log() {
-  printf '%s\n' "$*" | tee -a "$LOG_FILE"
+  local level="$1" message
+  shift
+  message="$(printf '%s' "$*" | tr -s '\r\n' ' ')"
+  printf '%s %-5s [%s] %s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$level" "$COMPONENT" "$message" | tee -a "$LOG_FILE"
 }
 
-now() {
-  date '+%Y-%m-%d %H:%M:%S %z'
-}
+trap 'log WARN "Stop signal received, import interrupted"; exit 143' TERM INT
 
 solr_get() {
   curl -fsS --connect-timeout 10 --max-time 60 "$SOLR_URL/$1" 2>&1
@@ -45,7 +54,7 @@ started_at() {
 
 # Waits until the collection has no running import and keeps the last status in STATUS_JSON
 wait_until_idle() {
-  local collection="$1" deadline="$2" failures=0 state
+  local collection="$1" deadline="$2" failures=0 state begin=$SECONDS last_log=$SECONDS
   while true; do
     if STATUS_JSON="$(solr_get "$collection/dataimport?command=status&wt=json&indent=off")"; then
       failures=0
@@ -58,6 +67,7 @@ wait_until_idle() {
       fi
     else
       failures=$((failures + 1))
+      log WARN "$PREFIX status request failed ($failures/$MAX_REQUEST_FAILURES): $STATUS_JSON"
       if [ "$failures" -ge "$MAX_REQUEST_FAILURES" ]; then
         RESULT="FAILED"
         DETAILS="Status request failed: $STATUS_JSON"
@@ -69,6 +79,10 @@ wait_until_idle() {
       RESULT="TIMEOUT"
       DETAILS="Import still running after $MAX_WAIT_SECONDS seconds"
       return 1
+    fi
+    if [ $((SECONDS - last_log)) -ge "$PROGRESS_LOG_INTERVAL_SECONDS" ]; then
+      log INFO "$PREFIX still waiting for the import to finish ($((SECONDS - begin))s)"
+      last_log=$SECONDS
     fi
     sleep "$POLL_INTERVAL_SECONDS"
   done
@@ -116,57 +130,58 @@ execute_import() {
 }
 
 run_import() {
-  local collection="$1" type="$2" params="$3" begin=$SECONDS rows docs skipped
+  local collection="$1" type="$2" params="$3" begin=$SECONDS level rows docs skipped
   RESULT=""
   DETAILS=""
   STATUS_JSON=""
   TOTAL=$((TOTAL + 1))
+  PREFIX="[$TOTAL/${#IMPORTS[@]}] $collection:"
 
-  log ""
-  log "Collection     : $collection"
-  log "Import Type    : $type"
-  log "Start Time     : $(now)"
+  log INFO "$PREFIX $type started"
 
   execute_import "$collection" "$type" "$params"
   rows="$(status_value 'Total Rows Fetched')"
   docs="$(status_value 'Total Documents Processed')"
   skipped="$(status_value 'Total Documents Skipped')"
 
-  log "End Time       : $(now)"
-  log "Status         : $RESULT"
-  log "Details        : $DETAILS"
-  log "Rows Fetched   : ${rows:-N/A}"
-  log "Docs Processed : ${docs:-N/A}"
-  log "Docs Skipped   : ${skipped:-N/A}"
-  log "Duration       : $((SECONDS - begin)) sec"
-  log "----------------------------------------------------"
-
   case "$RESULT" in
-    SUCCESS) ;;
-    NO_QUERY) WARNED+=("$collection") ;;
-    *) FAILED+=("$collection") ;;
+    SUCCESS) level=INFO ;;
+    NO_QUERY) level=WARN; WARNED+=("$collection") ;;
+    *) level=ERROR; FAILED+=("$collection") ;;
   esac
+
+  log "$level" "$PREFIX $RESULT in $((SECONDS - begin))s, rows fetched: ${rows:-N/A}, documents processed: ${docs:-N/A}, skipped: ${skipped:-N/A}"
+  log "$level" "$PREFIX $DETAILS"
 }
 
-log "===================================================="
-log "SOLR IMPORT REPORT"
-log "Execution Date : $(now)"
-log "===================================================="
+for var in SOLR_URL LOG_DIR; do
+  if [ -z "${!var:-}" ]; then
+    log ERROR "Required variable is not set: $var"
+    exit 1
+  fi
+done
 
-run_import delta-watchlist full-import "commit=true&clean=true"
-run_import High_Risk_Country delta-import "commit=true"
-run_import entity_identifier delta-import "commit=true"
-run_import Individual_entity delta-import "commit=true"
-run_import org_entity delta-import "commit=true"
-run_import delta-party-dim full-import "commit=true&clean=true"
-run_import party-dim delta-import "commit=true"
-run_import entity delta-import "commit=true"
+file="$LOG_DIR/solr-import-$(date +%Y-%m-%d).log"
+if error="$({ mkdir -p "$LOG_DIR" && : >> "$file"; } 2>&1)"; then
+  LOG_FILE="$file"
+  log INFO "Log file: $LOG_FILE"
+else
+  log WARN "Cannot write the log file $file, logging to the pod output only. Reason: $error"
+fi
 
-log "===================================================="
-log "IMPORT FINISHED: $(now)"
-log "Succeeded      : $((TOTAL - ${#FAILED[@]} - ${#WARNED[@]})) of $TOTAL"
-log "Warnings       : ${WARNED[*]:-none}"
-log "Failed         : ${FAILED[*]:-none}"
-log "===================================================="
+log INFO "Solr import started: ${#IMPORTS[@]} collections, Solr at $SOLR_URL"
 
-[ "${#FAILED[@]}" -eq 0 ]
+for import in "${IMPORTS[@]}"; do
+  read -r collection type params <<<"$import"
+  run_import "$collection" "$type" "$params"
+done
+
+log INFO "Summary: $TOTAL collections, $((TOTAL - ${#FAILED[@]} - ${#WARNED[@]})) succeeded, ${#WARNED[@]} with warnings, ${#FAILED[@]} failed"
+[ "${#WARNED[@]}" -eq 0 ] || log WARN "Collections with warnings: ${WARNED[*]}"
+
+if [ "${#FAILED[@]}" -gt 0 ]; then
+  log ERROR "Failed collections: ${FAILED[*]}"
+  log ERROR "Solr import failed after ${SECONDS}s"
+  exit 1
+fi
+log INFO "Solr import completed in ${SECONDS}s"

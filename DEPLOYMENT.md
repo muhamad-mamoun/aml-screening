@@ -211,7 +211,7 @@ Make sure this user can create that folder. If not, create the folder and give u
                    $patch: delete
    ```
 
-The import now logs only to the pod output. Its log starts with `WARNING: cannot write to ...`, which is expected. Kubernetes keeps the last 3 successful and the last 3 failed runs.
+The import now logs only to the pod output. Its log starts with a `WARN` line, `Cannot write the log file ...`, which is expected. Kubernetes keeps the last 3 successful and the last 3 failed runs.
 
 ### Step 6: Add trusted certificates
 
@@ -494,13 +494,13 @@ Do not edit the SAS root proxy directly in the cluster: the next SAS Viya update
 
    Every pod must be `Running` and ready. The `solr-initialization` pod must be `Completed`.
 
-2. Check the Solr initialization. The log must end with `Solr initialization completed`. The job is deleted one hour after it finishes.
+2. Check the Solr initialization. The last line must contain `Solr initialization completed`. The job is deleted one hour after it finishes.
 
    ```sh
    kubectl -n <namespace> logs job/aml-screening-solr-initialization
    ```
 
-3. Check the certificates that a service trusts:
+3. Check the certificates that a service trusts. The log lists each one as `Added`, and the last line must contain `Truststore creation completed`:
 
    ```sh
    kubectl -n <namespace> logs deployment/aml-screening-name-screening -c truststore
@@ -555,7 +555,7 @@ The Solr collections are empty after the first deployment. Screening finds no ma
    kubectl -n <namespace> logs -f job/solr-import-manual
    ```
 
-   Every collection must show `SUCCESS`, except `High_Risk_Country`, which shows `NO_QUERY`.
+   Every collection must show `SUCCESS`, except `High_Risk_Country`, which shows `NO_QUERY`. The last line must contain `Solr import completed`.
 
 3. Delete the manual job:
 

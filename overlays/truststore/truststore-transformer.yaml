@@ -19,8 +19,15 @@ patch: |-
           - -c
           - |
             set -eu
+            # Format: <time> <level> [<component>] <message>
+            log() {
+              level=$1
+              shift
+              printf '%s %-5s [truststore] %s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$level" "$*"
+            }
+            log INFO "Truststore creation started"
             cat "$JAVA_HOME/lib/security/cacerts" > /truststore/cacerts
-            echo "Creating the Java truststore from the standard CAs"
+            log INFO "Added the standard public CAs of the Java runtime"
             added=0
             for file in /trusted-certificates/*; do
               [ -f "$file" ] || continue
@@ -30,35 +37,29 @@ patch: |-
               else
                 origin="configuration/tls-certificates/$name"
               fi
-              echo ""
-              echo "From $origin:"
+              log INFO "Reading $origin"
               awk -v dir=/tmp -v name="$name" '/-----BEGIN CERTIFICATE-----/{n++; out=sprintf("%s/%s-%d.pem", dir, name, n)} n{print > out} /-----END CERTIFICATE-----/{close(out)}' "$file"
               found=0
               for pem in /tmp/"$name"-*.pem; do
                 [ -f "$pem" ] || continue
                 found=$((found + 1))
                 if ! keytool -importcert -noprompt -trustcacerts -alias "aml-$(basename "$pem" .pem)" -file "$pem" -keystore /truststore/cacerts -storepass changeit >/tmp/keytool.log 2>&1; then
-                  echo "  ERROR: certificate $found is not valid:"
-                  sed 's/^/    /' /tmp/keytool.log
+                  log ERROR "  Certificate $found is not valid: $(tr -s '\r\n' ' ' < /tmp/keytool.log)"
+                  log ERROR "Truststore creation failed: correct or remove the certificate in $origin"
                   exit 1
                 fi
                 details=$(keytool -printcert -file "$pem")
                 owner=$(printf '%s\n' "$details" | sed -n 's/^Owner: //p' | head -n 1)
                 expiry=$(printf '%s\n' "$details" | sed -n 's/^Valid from: .* until: //p' | head -n 1)
-                echo "  Added: $owner"
-                echo "         valid until $expiry"
+                log INFO "  Added: $owner (valid until $expiry)"
                 added=$((added + 1))
               done
-              [ "$found" -gt 0 ] || echo "  WARNING: no certificate found, file skipped"
+              [ "$found" -gt 0 ] || log WARN "  No certificate found, file skipped"
             done
-            echo ""
             if [ "$added" -eq 0 ]; then
-              echo "No certificates added: the services trust only the standard CAs."
-              echo "If they call a server with a private CA, add it to configuration/tls-certificates/."
-            else
-              [ "$added" -eq 1 ] && word=certificate || word=certificates
-              echo "Done: $added $word added to the standard CAs"
+              log INFO "No other certificates to add. To trust a private CA, add it to configuration/tls-certificates/"
             fi
+            log INFO "Truststore creation completed: $added certificate(s) added to the standard public CAs"
           resources:
             requests:
               cpu: 50m
