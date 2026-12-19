@@ -130,16 +130,17 @@ Use a new tag each time you change an image. Nodes can keep using the old image 
 
 ### Step 4: Replace the placeholders
 
-Placeholders look like `{{ NAME }}`. Set these four files:
+Placeholders look like `{{ NAME }}`. Set the values in these files:
 
 | File | What to set |
 |---|---|
 | `kustomization.yaml` | `AML_SCREENING_NAMESPACE`: the namespace to deploy AML Screening in |
-| `configuration/config.properties` | Every value that is not a password |
+| `configuration/config.properties` | The values that the services read |
 | `configuration/config.secret.properties` | The passwords of the databases and the SAS user |
 | `configuration/docker.config.json` | The login of the image registry |
+| Files in `examples/` | The images, the storage, and the options you use |
 
-In the two properties files, write the values as they are, without quotes. The services and the build read them from there, so you write each value once. Only the registry hostname is repeated, in `docker.config.json`.
+In the two properties files, write the values as they are, without quotes. In the other files, keep the double quotes.
 
 #### 4.1 Values
 
@@ -154,22 +155,8 @@ Set these in `configuration/config.properties`:
 | `SAS_DB_HOSTNAME`, `SAS_DB_PORT`, `SAS_DB_NAME`, `SAS_DB_USERNAME` | SAS database |
 | `DISPOSITION_CALLBACK_URL` | URL that receives the alert decisions |
 | `DISPOSITION_CALLBACK_COUNTERPARTY_CODE` | Counterparty code sent with each decision |
-| `IMAGE_REGISTRY_HOSTNAME` | Hostname of the image registry. Set it in `configuration/docker.config.json` too |
-| `IMAGE_REPOSITORY_PATH` | Path of the images in the registry |
-| `*_IMAGE_TAG` | Tag of each image |
-| `RWO_STORAGE_CLASS_NAME` | RWO storage class |
-| `SAS_DATA_PVC_NAME` | Name of the data PVC that SAS Studio uses. In a separate namespace, leave it empty |
 
 > **Note:** `SAS_VIYA_HOSTNAME` is always the SAS Viya hostname, because the services call SAS Viya on it. If you publish the services on a separate hostname with Contour, you also set `AML_SCREENING_HOSTNAME` in step 7.
-
-The values at the end of the file are empty, because only some options use them:
-
-| Name | Required when | Step |
-|---|---|---|
-| `RWX_STORAGE_CLASS_NAME` | You use SWIFT | [9](#swift) |
-| `AML_SCREENING_HOSTNAME` | You use Contour on its own hostname | [7](#contour-on-its-own-hostname) |
-| `INGRESS_CLASS_NAME` | The cluster has more than one ingress controller | [7](#step-7-publish-the-services) |
-| `NODE_TAINT_KEY`, `NODE_TAINT_VALUE` | Your nodes have another taint | [9](#node-taints) |
 
 #### 4.2 Passwords
 
@@ -184,14 +171,35 @@ Set these in `configuration/config.secret.properties`:
 
 #### 4.3 Registry login
 
-Set these in `configuration/docker.config.json`, and keep the double quotes:
+Set these in `configuration/docker.config.json`:
 
 | Name | Value |
 |---|---|
-| `IMAGE_REGISTRY_HOSTNAME` | The same registry hostname as in 4.1 |
+| `IMAGE_REGISTRY_HOSTNAME` | Hostname of the image registry |
 | `IMAGE_REGISTRY_USERNAME`, `IMAGE_REGISTRY_PASSWORD` | Registry login. If the password contains `"` or `\`, write a `\` before it |
 
-In the other files, leave values such as `${SAS_VIYA_HOSTNAME}` as they are. Each service fills them in when it starts.
+#### 4.4 Images and storage
+
+The root `kustomization.yaml` already uses these files:
+
+| File | Placeholder | Value |
+|---|---|---|
+| `examples/registry/mirror.yaml` | `IMAGE_REGISTRY_HOSTNAME` | The same registry hostname as in 4.3 |
+| | `IMAGE_REPOSITORY_PATH` | Path of the images in the registry |
+| | `*_IMAGE_TAG` | Tag of each image |
+| `examples/storage/rwo-storageclass-transformer.yaml` | `RWO_STORAGE_CLASS_NAME` | RWO storage class. To use the default storage class of the cluster, remove this file from `kustomization.yaml` instead |
+| `examples/storage/rwx-storageclass-transformer.yaml` | `RWX_STORAGE_CLASS_NAME` | RWX storage class. Only if you use SWIFT |
+| `examples/storage/solr-import-data-pvc-transformer.yaml` | `SAS_DATA_PVC_NAME` | Name of the data PVC that SAS Studio uses. Only in the SAS Viya namespace |
+
+The registry hostname and path are the same for every image. To set them all at once:
+
+```sh
+sed -i 's|{{ IMAGE_REGISTRY_HOSTNAME }}|<registry>|; s|{{ IMAGE_REPOSITORY_PATH }}|<repository>|' examples/registry/mirror.yaml
+```
+
+Later steps tell you when to use the other files in `examples/`. Leave the placeholders in the files you do not use. Step 10 checks that none reach the cluster.
+
+In the files in `base/` and in `configuration/common-config.yaml`, leave values such as `${SAS_VIYA_HOSTNAME}` as they are. Each service fills them in when it starts.
 
 ### Step 5: Set up the namespace
 
@@ -251,7 +259,7 @@ If there is nothing to add, go to step 7. Otherwise:
 
 Follow **one** of these sections. The root `kustomization.yaml` must contain exactly one `overlays/network/` line, under `resources`.
 
-If your cluster has more than one ingress controller, also set the class: set `INGRESS_CLASS_NAME` in `configuration/config.properties`, then add the file for your controller under `transformers`.
+If your cluster has more than one ingress controller, also set the class: replace `INGRESS_CLASS_NAME` in the file for your controller, then add the file under `transformers`.
 
 | Controller | File |
 |---|---|
@@ -264,17 +272,14 @@ This is the default, so change nothing now. After you deploy, [step 11](#step-11
 
 #### Contour on its own hostname
 
-Keep the default network line, and add the AML Screening root proxy and its hostname:
+Keep the default network line, and add the AML Screening root proxy:
 
 ```yaml
 resources:
 - examples/network/projectcontour.io/httpproxy/root-httpproxy.yaml
-
-transformers:
-- examples/network/projectcontour.io/httpproxy/root-httpproxy-hostname-transformer.yaml
 ```
 
-In `configuration/config.properties`, set `AML_SCREENING_HOSTNAME` to the new hostname, without `https://`. Keep `SAS_VIYA_HOSTNAME` from step 4: the services still need it to call SAS Viya.
+In `examples/network/projectcontour.io/httpproxy/root-httpproxy.yaml`, replace `AML_SCREENING_HOSTNAME` with the new hostname, without `https://`. Keep `SAS_VIYA_HOSTNAME` from step 4: the services still need it to call SAS Viya.
 
 > **Warning:** Do not use the SAS Viya hostname here. Contour does not accept two root proxies with the same hostname.
 
@@ -375,7 +380,7 @@ Follow the section for your network option. The files name the secret `sas-ingre
       secretName: sas-ingress-certificate
 ```
 
-**NGINX Ingress:** add to the root `kustomization.yaml`:
+**NGINX Ingress:** in `examples/network/networking.k8s.io/ingress/ingress-tls-transformer.yaml`, replace `SAS_VIYA_HOSTNAME` with the hostname from step 4. Then add the file to the root `kustomization.yaml`:
 
 ```yaml
 transformers:
@@ -414,7 +419,7 @@ transformers:
 
 #### SWIFT
 
-**If you use SWIFT**, set `RWX_STORAGE_CLASS_NAME` in `configuration/config.properties`, then add the shared storage to the root `kustomization.yaml`:
+**If you use SWIFT**, replace `RWX_STORAGE_CLASS_NAME` in `examples/storage/rwx-storageclass-transformer.yaml`, then add the shared storage to the root `kustomization.yaml`:
 
 ```yaml
 components:
@@ -450,7 +455,7 @@ A cluster administrator must approve this in step 10.
 
 **Skip this section** if the only taint on your nodes is `workload.sas.com/class=aml-screening`. The pods already tolerate it.
 
-1. In `configuration/config.properties`, set `NODE_TAINT_KEY` and `NODE_TAINT_VALUE` to the key and value of the taint. If its effect is not `NoSchedule`, change `effect` in `examples/scheduling/toleration-transformer.yaml`.
+1. In `examples/scheduling/toleration-transformer.yaml`, replace `NODE_TAINT_KEY` and `NODE_TAINT_VALUE` with the key and value of the taint. If its effect is not `NoSchedule`, change `effect` too.
 2. Add the file to the root `kustomization.yaml`:
 
    ```yaml
@@ -458,17 +463,7 @@ A cluster administrator must approve this in step 10.
    - examples/scheduling/toleration-transformer.yaml
    ```
 
-For a second taint:
-
-1. Copy the file with new names:
-
-   ```sh
-   sed 's/NODE_TAINT_/NODE_TAINT_2_/g; s/aml-screening-toleration/aml-screening-toleration-2/' \
-     examples/scheduling/toleration-transformer.yaml > examples/scheduling/toleration-2-transformer.yaml
-   ```
-
-2. Add `NODE_TAINT_2_KEY` and `NODE_TAINT_2_VALUE` to `configuration/config.properties`.
-3. Add the new file under `transformers`.
+For each additional taint, copy the file, give its three `metadata.name` values new names, and add the copy to the list.
 
 ### Step 10: Build and deploy
 
@@ -478,11 +473,11 @@ For a second taint:
    kustomize build . -o site.yaml
    ```
 
-2. Check that no placeholder is left and that no value is missing. Both commands must print nothing:
+2. Check that no placeholder is left and that every hostname and the PVC name are set. Both commands must print nothing:
 
    ```sh
    grep -rn '{{' configuration
-   grep -nE '\{\{|_(HOSTNAME|PVC_NAME)$|(fqdn|storageClassName|claimName|ingressClassName|key): (""|null)' site.yaml
+   grep -nE '\{\{|_(HOSTNAME|PVC_NAME)$' site.yaml
    ```
 
 3. **OpenShift only, first deployment:** ask a cluster administrator to run this command. It creates only the service account and its permission:
@@ -613,7 +608,7 @@ The deployment is complete.
 
    For Solr or ZooKeeper, use `statefulset` instead of `deployment`.
 
-After a change in `config.properties` or `config.secret.properties`, the services that use the value restart by themselves.
+After a change in `config.properties` or `config.secret.properties`, the services restart by themselves.
 
 If you deleted and recreated a Solr collection, also repeat its load from [step 13](#step-13-load-the-solr-data).
 
@@ -654,7 +649,7 @@ kubectl -n <namespace> rollout restart deployment -l app.kubernetes.io/part-of=a
 | Problem | Likely cause | What to do |
 |---|---|---|
 | Pod stays `Pending` | Wrong storage class or PVC name, node taint, or not enough CPU or memory | Run `kubectl -n <namespace> describe pod <pod>` and read the events |
-| Pod shows `ImagePullBackOff` | Wrong image name, tag or registry login | Check the `IMAGE_*` and `*_IMAGE_TAG` values in `configuration/config.properties`, and the login in `configuration/docker.config.json` |
+| Pod shows `ImagePullBackOff` | Wrong image name, tag or registry login | Check `examples/registry/mirror.yaml`, and the login in `configuration/docker.config.json` |
 | Pod fails at `Init` | Invalid certificate file | Run `kubectl -n <namespace> logs <pod> -c truststore`, then correct the file from step 6 |
 | Service log shows `Could not resolve placeholder` | A value is missing from `config.properties` or `config.secret.properties` | Add the value that the message names, then [apply the change](#apply-a-change) |
 | Service cannot connect or log in to SAS Viya | Hostname does not resolve in the cluster, untrusted certificate, or wrong user or password | Check the service log, then steps 3, 4 and 6 |
