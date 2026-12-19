@@ -57,7 +57,7 @@ data:
     vi-alert-event-url=https://${SAS_VIYA_HOSTNAME}/svi-alert/alertingEvents
     vi-get-alertId-url=https://${SAS_VIYA_HOSTNAME}/svi-alert/alertingEvents/
     url.reindex=https://${SAS_VIYA_HOSTNAME}/svi-datahub/admin/asyncJobs?new
-    auth.header.username=${SAS_LOGON_CLIENT_ID}
+    auth.header.username=sas.ec
     auth.body.grant_type=password
     auth.body.username=${SAS_ALERT_USER_NAME}
     auth.body.enc-password=${SAS_ALERT_USER_ENCRYPTED_PASSWORD}

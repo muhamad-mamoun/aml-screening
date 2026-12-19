@@ -151,7 +151,6 @@ Set these in `configuration/config.properties`:
 | Name | Value |
 |---|---|
 | `SAS_VIYA_HOSTNAME` | Public hostname of SAS Viya, without `https://` |
-| `SAS_LOGON_CLIENT_ID` | SAS Logon client ID |
 | `SAS_ALERT_USER_NAME` | SAS user that creates the alerts |
 | `AML_DB_HOSTNAME`, `AML_DB_PORT`, `AML_DB_NAME`, `AML_DB_USERNAME` | AML database |
 | `SAS_DB_HOSTNAME`, `SAS_DB_PORT`, `SAS_DB_NAME`, `SAS_DB_USERNAME` | SAS database |
