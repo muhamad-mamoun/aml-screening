@@ -59,7 +59,7 @@ data:
     url.reindex=https://${SAS_VIYA_HOSTNAME}/svi-datahub/admin/asyncJobs?new
     auth.header.username=sas.ec
     auth.body.grant_type=password
-    auth.body.username=${SAS_ALERT_USER_NAME}
-    auth.body.enc-password=${SAS_ALERT_USER_ENCRYPTED_PASSWORD}
+    auth.body.username=${SAS_USERNAME}
+    auth.body.enc-password=${SAS_ENCRYPTED_PASSWORD}
     cors.allowed.origin=https://${SAS_VIYA_HOSTNAME}
     refresh.sync.initialDelayMs=20000

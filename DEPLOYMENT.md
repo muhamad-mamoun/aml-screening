@@ -151,7 +151,7 @@ Set these in `configuration/config.properties`:
 | Name | Value |
 |---|---|
 | `SAS_VIYA_HOSTNAME` | Public hostname of SAS Viya, without `https://` |
-| `SAS_ALERT_USER_NAME` | SAS user that creates the alerts |
+| `SAS_USERNAME` | SAS user that creates the alerts |
 | `AML_DB_HOSTNAME`, `AML_DB_PORT`, `AML_DB_NAME`, `AML_DB_USERNAME` | AML database |
 | `SAS_DB_HOSTNAME`, `SAS_DB_PORT`, `SAS_DB_NAME`, `SAS_DB_USERNAME` | SAS database |
 | `DISPOSITION_CALLBACK_URL` | URL that receives the alert decisions |
@@ -167,7 +167,7 @@ Set these in `configuration/config.secret.properties`:
 |---|---|
 | `AML_DB_PASSWORD`, `SAS_DB_PASSWORD` | Database passwords in **plain text**, for Solr |
 | `AML_DB_ENCRYPTED_PASSWORD`, `SAS_DB_ENCRYPTED_PASSWORD` | The same passwords, **encrypted** in step 3 |
-| `SAS_ALERT_USER_ENCRYPTED_PASSWORD` | Password of the SAS user that creates the alerts, **encrypted** in step 3 |
+| `SAS_ENCRYPTED_PASSWORD` | Password of the SAS user that creates the alerts, **encrypted** in step 3 |
 | `PASSWORD_ENCRYPTION_KEY` | Secret key from step 3 |
 
 #### 4.3 Registry login
