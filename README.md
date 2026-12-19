@@ -60,7 +60,7 @@ AML Screening can run **in the SAS Viya namespace** or **in a separate namespace
 | 5. `AML_SCREENING_NAMESPACE` | The SAS Viya namespace | The new namespace. Create it first: this project does not |
 | 5. `DATA_ACCESS_PVC_NAME` | The PVC SAS Studio already uses | A PVC you create in the new namespace (step 9) |
 | 6. SAS Viya CA certificate | Read from the SAS secret | Add it to `configuration/tls-certificates/` |
-| 7. TLS certificate for Ingress or Route | Already there | Copy it from the SAS Viya namespace |
+| 7. TLS, if you turn it on | Use the SAS secret `sas-ingress-certificate` | Copy it into `aml-screening-ingress-certificate` |
 
 Read [Same namespace or separate namespace](#same-namespace-or-separate-namespace) before you choose.
 
@@ -101,6 +101,7 @@ grep -rnE '\{\{ [A-Z_]+ \}\}' --exclude-dir=.git --exclude-dir=docs .
 |---|---|
 | `AML_SCREENING_NAMESPACE` | Namespace from step 1 |
 | `INGRESS_HOSTNAME` | Public hostname of SAS Viya, without `https://` |
+| `AML_SCREENING_HOSTNAME` | Only with the standalone Contour root proxy: its own hostname, without `https://` |
 | `REGISTRY_HOSTNAME`, `REPOSITORY_PATH` | Where the images are |
 | `AML_SCREENING_REGISTRY_USERNAME`, `AML_SCREENING_REGISTRY_PASSWORD` | Registry login |
 | `*_IMAGE_TAG` | Tag of each image |
@@ -173,104 +174,68 @@ In the root `kustomization.yaml`, keep **one** of these lines under `resources`:
 
 Do not edit the SAS root proxy by hand: the next SAS Viya update removes the change.
 
-To use a separate hostname instead, use `root-httpproxy.yaml` from the same folder. Never use it with the SAS Viya hostname: two root proxies with the same hostname conflict.
+To use a separate hostname instead, add the standalone root proxy under `resources` in the root `kustomization.yaml`, and set `AML_SCREENING_HOSTNAME` (step 5):
+
+```yaml
+resources:
+# ...
+- examples/network/projectcontour.io/httpproxy/root-httpproxy.yaml
+```
+
+Never use it with the SAS Viya hostname: two root proxies with the same hostname conflict. It serves plain HTTP until you turn on [TLS](#tls).
 
 For Ingress, also look at the class example in `examples/network/networking.k8s.io/ingress/`.
 
-#### TLS certificate
+#### TLS
 
-The services are published on the SAS Viya hostname, so they use its certificate: the secret `sas-ingress-certificate` in the SAS Viya namespace.
+TLS is off by default, as in the old deployment. Contour included in the SAS root proxy is the exception: it always gets HTTPS from that proxy, with the SAS Viya certificate.
 
-| Cluster uses | What to do |
+To turn TLS on, use the SAS Viya certificate, `sas-ingress-certificate`:
+
+| | SAS Viya namespace | Separate namespace |
+|---|---|---|
+| Secret to use | `sas-ingress-certificate`, as it is | `aml-screening-ingress-certificate`, a copy made from files ([below](#copy-the-certificate-to-a-separate-namespace)) |
+| SAS Viya renews its certificate | Nothing to do | Copy the files again, then build and apply |
+
+Then turn it on for your network option:
+
+| Network option | What to do |
 |---|---|
-| Contour, included in the SAS root proxy | Nothing: the SAS root proxy serves the certificate, in both namespace options |
-| NGINX Ingress | [Ingress TLS](#ingress-tls) |
-| OpenShift Route | [Route TLS](#route-tls): choose one of three options |
+| Contour, included in the SAS root proxy | Nothing |
+| Contour, standalone root proxy | In `examples/network/projectcontour.io/httpproxy/root-httpproxy.yaml`, uncomment `tls` and set the secret |
+| NGINX Ingress | Add `examples/network/networking.k8s.io/ingress/ingress-tls-transformer.yaml` under `transformers`. In a separate namespace, change the secret in it |
+| OpenShift Route, with the cert-utils operator | Add `examples/network/route.openshift.io/route/route-tls-cert-utils-transformer.yaml` under `transformers`. In a separate namespace, change the secret in it |
+| OpenShift Route, without the operator | See [Routes without cert-utils](#routes-without-cert-utils) |
 
-With the standalone `root-httpproxy.yaml` on its own hostname, use a certificate for that hostname instead.
+With TLS on, plain HTTP requests are redirected to HTTPS. The standalone root proxy usually has its own hostname, so its certificate must cover that name: use the SAS Viya certificate only if it does, or put another certificate's files in the folder below.
 
-##### Copy the secret to a separate namespace
+##### Copy the certificate to a separate namespace
 
-Ingress TLS and Route options A and B read the secret `sas-ingress-certificate` from the AML Screening namespace. In a **separate namespace**, copy it there first. Run this in `bash`; it copies the certificate and key without writing them to disk:
-
-```sh
-SAS_NS=<sas namespace>
-AML_NS=<aml screening namespace>
-kubectl -n "$AML_NS" create secret tls sas-ingress-certificate \
-  --cert=<(kubectl -n "$SAS_NS" get secret sas-ingress-certificate -o jsonpath='{.data.tls\.crt}' | base64 -d) \
-  --key=<(kubectl -n "$SAS_NS" get secret sas-ingress-certificate -o jsonpath='{.data.tls\.key}' | base64 -d) \
-  --dry-run=client -o yaml | kubectl apply -f -
-```
-
-The copy does not follow the original: **run it again whenever SAS Viya renews its certificate**. To see when it expires:
-
-```sh
-kubectl -n "$SAS_NS" get secret sas-ingress-certificate -o jsonpath='{.data.tls\.crt}' \
-  | base64 -d | openssl x509 -noout -enddate
-```
-
-The copy contains the private key, so treat it like the original: limit who can read Secrets in the AML Screening namespace.
-
-##### Ingress TLS
-
-1. In a separate namespace, [copy the secret](#copy-the-secret-to-a-separate-namespace).
-2. Add the file under the existing `transformers` list in the root `kustomization.yaml`:
-
-   ```yaml
-   transformers:
-   - examples/network/networking.k8s.io/ingress/ingress-tls-transformer.yaml
-   ```
-
-3. Build and apply (step 10). The `PORTS` column must show `80, 443`:
+1. Copy the files from the SAS Viya secret into `configuration/tls-certificates/ingress/`:
 
    ```sh
-   kubectl -n <namespace> get ingress -l app.kubernetes.io/part-of=aml-screening
-   ```
-
-##### Route TLS
-
-Choose the option that matches your OpenShift cluster:
-
-| Option | Use when | Private key stays in the Secret | Follows SAS certificate renewals |
-|---|---|---|---|
-| A. cert-utils operator | The operator is installed, as SAS Viya on OpenShift usually requires | Yes | Yes, in the SAS Viya namespace |
-| B. Secret reference | OpenShift 4.19 or later, without the operator | Yes | Yes, in the SAS Viya namespace |
-| C. Certificate files | Any OpenShift version, without the operator | **No**: it is copied into every Route | No: rebuild and apply |
-
-In a separate namespace, options A and B need a [copy of the secret](#copy-the-secret-to-a-separate-namespace), which you renew by hand. Option C works the same in both namespace options.
-
-**Option A: cert-utils operator.** The operator copies the secret into the routes. In a separate namespace, copy the secret first. Then add to `transformers` in the root `kustomization.yaml`:
-
-```yaml
-transformers:
-- examples/network/route.openshift.io/route/route-tls-cert-utils-transformer.yaml
-```
-
-**Option B: Secret reference.** Each route points to the secret with `externalCertificate`, and the router reads it directly. The option also creates a Role that lets the OpenShift router read only that secret. In OpenShift 4.16 to 4.18 this needs the `RouteExternalCertificate` feature gate. In a separate namespace, copy the secret first. Then add to the root `kustomization.yaml`:
-
-```yaml
-components:
-- examples/network/route.openshift.io/route/route-tls-external-certificate
-```
-
-**Option C: Certificate files.** The certificate and key are written into every route during the build, as in the SAS Viya `openshift-no-cert-utils-operator` overlay. You can reuse the files prepared for SAS Viya.
-
-1. Put three PEM files in `configuration/tls-certificates/route/`:
-   - `tls.crt`: the certificate of the SAS Viya hostname, followed by its intermediate CAs
-   - `tls.key`: its private key
-   - `ca.crt`: the CA chain
-
-   To take them from the SAS Viya secret:
-
-   ```sh
-   mkdir -p configuration/tls-certificates/route
+   mkdir -p configuration/tls-certificates/ingress
    for key in tls.crt tls.key ca.crt; do
      kubectl -n <sas namespace> get secret sas-ingress-certificate -o go-template="{{index .data \"$key\" | base64decode}}" \
-       > configuration/tls-certificates/route/$key
+       > configuration/tls-certificates/ingress/$key
    done
    ```
 
-2. Add the two files to the root `kustomization.yaml`:
+2. Add the generator to the root `kustomization.yaml`. It creates the secret `aml-screening-ingress-certificate`:
+
+   ```yaml
+   generators:
+   - examples/network/ingress-certificate-generator.yaml
+   ```
+
+**Never commit `tls.key`.** `.git/info/exclude` keeps `*.key` files out of Git.
+
+##### Routes without cert-utils
+
+A Route cannot point to a secret without the cert-utils operator, so the certificate is written into each Route during the build. This works on any OpenShift version and in both namespace options.
+
+1. Copy the files into `configuration/tls-certificates/ingress/`, as in step 1 [above](#copy-the-certificate-to-a-separate-namespace). Do this in the SAS Viya namespace too.
+2. Add to the root `kustomization.yaml`:
 
    ```yaml
    generators:
@@ -278,19 +243,22 @@ components:
 
    transformers:
    - examples/network/route.openshift.io/route/route-tls-certificate-files-transformer.yaml
+   # ... the transformers already there
    ```
 
-The key ends up in every Route and in `site.yaml`, so anyone who can read routes can read it. **Never commit `tls.key`**, and build and apply again whenever the certificate is renewed.
+The private key ends up in every Route and in `site.yaml`, so anyone who can read Routes can read it. When SAS Viya renews its certificate, copy the files again, then build and apply.
 
-**Check the routes** after you build and apply (step 10):
+##### Check
+
+After you build and apply (step 10):
 
 ```sh
-# Options A and C: prints the start of the certificate
-kubectl -n <namespace> get route aml-screening-name-screening -o jsonpath='{.spec.tls.certificate}' | head -c 64
-
-# Option B: prints the secret name and the route status
-kubectl -n <namespace> get route aml-screening-name-screening \
-  -o jsonpath='{.spec.tls.externalCertificate.name} {.status.ingress[0].conditions[0].status}'
+# Contour standalone: the TLS SECRET column shows the secret
+kubectl -n <namespace> get httpproxy aml-screening-httpproxy-root
+# Ingress: PORTS 80, 443
+kubectl -n <namespace> get ingress -l app.kubernetes.io/part-of=aml-screening
+# Route: TERMINATION edge/Redirect
+kubectl -n <namespace> get route -l app.kubernetes.io/part-of=aml-screening
 ```
 
 ### 8. SWIFT
@@ -383,8 +351,8 @@ Both work, and nothing in this project conflicts with SAS Viya: the names, label
 
 | | SAS Viya namespace | Separate namespace |
 |---|---|---|
-| Setup | Less: the CA, the data volume and the TLS certificate are already there | Create the namespace and the data PVC, add the CA, and copy the TLS certificate for Ingress or Route |
-| SAS Viya renews its hostname certificate | Nothing to do, except for Route option C: build and apply again | Copy it again for Ingress and Route options A and B; build and apply again for Route option C |
+| Setup | Less: the CA, the data volume and the TLS certificate are already there | Create the namespace and the data PVC, add the CA, and copy the TLS certificate if you turn TLS on |
+| SAS Viya renews its hostname certificate | Nothing to do, except for Routes without cert-utils: copy the files again, then build and apply | With TLS on: copy the files again, then build and apply |
 | Quotas and security rules | Shared with SAS Viya: check there is room | Its own |
 | SAS Viya CA renewed | Restart the AML Screening pods to trust the new one | Replace the file, then build and apply |
 | Deleting the namespace | Deletes both, including the Solr data | Deletes only AML Screening |

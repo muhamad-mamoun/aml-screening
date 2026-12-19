@@ -15,7 +15,4 @@ spec:
     name: aml-screening-disposition-feedback
   port:
     targetPort: http
-  tls:
-    termination: edge
-    insecureEdgeTerminationPolicy: Redirect
   wildcardPolicy: None

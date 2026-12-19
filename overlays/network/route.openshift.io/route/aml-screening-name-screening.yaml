@@ -15,7 +15,4 @@ spec:
     name: aml-screening-name-screening
   port:
     targetPort: http
-  tls:
-    termination: edge
-    insecureEdgeTerminationPolicy: Redirect
   wildcardPolicy: None

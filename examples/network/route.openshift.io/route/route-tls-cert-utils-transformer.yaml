@@ -1,3 +1,7 @@
+# Turns on TLS on the routes with the cert-utils operator, which copies the
+# certificate from the secret. The secret is sas-ingress-certificate in the
+# SAS Viya namespace. In a separate namespace, change it to
+# aml-screening-ingress-certificate.
 apiVersion: builtin
 kind: PatchTransformer
 metadata:
@@ -6,6 +10,11 @@ patch: |-
   - op: add
     path: /metadata/annotations/cert-utils-operator.redhat-cop.io~1certs-from-secret
     value: sas-ingress-certificate
+  - op: add
+    path: /spec/tls
+    value:
+      termination: edge
+      insecureEdgeTerminationPolicy: Redirect
 target:
   group: route.openshift.io
   kind: Route

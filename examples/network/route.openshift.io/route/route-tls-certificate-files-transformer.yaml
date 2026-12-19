@@ -1,3 +1,19 @@
+# Turns on TLS on the routes, then copies the certificate files into them
+apiVersion: builtin
+kind: PatchTransformer
+metadata:
+  name: aml-screening-route-tls
+patch: |-
+  - op: add
+    path: /spec/tls
+    value:
+      termination: edge
+      insecureEdgeTerminationPolicy: Redirect
+target:
+  group: route.openshift.io
+  kind: Route
+  labelSelector: app.kubernetes.io/part-of=aml-screening
+---
 apiVersion: builtin
 kind: ReplacementTransformer
 metadata:

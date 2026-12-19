@@ -7,8 +7,11 @@ metadata:
 spec:
   virtualhost:
     fqdn: "{{ AML_SCREENING_HOSTNAME }}"
-    tls:
-      secretName: "{{ AML_SCREENING_CERTIFICATE_SECRET_NAME }}"
+    # TLS is off. To turn it on, uncomment these two lines. Use
+    # sas-ingress-certificate in the SAS Viya namespace, or
+    # aml-screening-ingress-certificate in a separate namespace.
+    # tls:
+    #   secretName: sas-ingress-certificate
   includes:
   - name: aml-screening-adhoc-notifier
   - name: aml-screening-batch-screening

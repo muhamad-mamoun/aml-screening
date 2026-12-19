@@ -1,3 +1,6 @@
+# Turns on TLS on the Ingresses. The secret is sas-ingress-certificate in the
+# SAS Viya namespace. In a separate namespace, change it to
+# aml-screening-ingress-certificate.
 apiVersion: builtin
 kind: PatchTransformer
 metadata:

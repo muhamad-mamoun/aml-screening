@@ -15,7 +15,4 @@ spec:
     name: aml-screening-adhoc-notifier
   port:
     targetPort: http
-  tls:
-    termination: edge
-    insecureEdgeTerminationPolicy: Redirect
   wildcardPolicy: None

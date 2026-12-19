@@ -1,0 +1,20 @@
+# Only for a separate namespace: creates the secret
+# aml-screening-ingress-certificate, a copy of the SAS Viya secret
+# sas-ingress-certificate. In the SAS Viya namespace, use that secret instead.
+# Put its files in configuration/tls-certificates/ingress/, in PEM format:
+#   tls.crt  certificate of the hostname, followed by its intermediate CAs
+#   tls.key  its private key
+#   ca.crt   the CA chain
+apiVersion: builtin
+kind: SecretGenerator
+metadata:
+  name: aml-screening-ingress-certificate
+  labels:
+    app.kubernetes.io/name: aml-screening-ingress-certificate
+type: kubernetes.io/tls
+options:
+  disableNameSuffixHash: true
+files:
+- tls.crt=      # configuration/tls-certificates/ingress/tls.crt
+- tls.key=      # configuration/tls-certificates/ingress/tls.key
+- ca.crt=       # configuration/tls-certificates/ingress/ca.crt
