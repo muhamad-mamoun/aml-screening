@@ -59,8 +59,8 @@ See [Choose your options](DEPLOYMENT.md#choose-your-options) for the details and
 | Path | Content |
 |---|---|
 | `kustomization.yaml` | Selects what is deployed |
-| `configuration/` | Application settings, passwords, registry login and certificates |
-| `base/` | One folder per service |
+| `configuration/` | The values to set: `config.properties`, `config.secret.properties` for the passwords, `docker.config.json` for the registry login, and the certificates. Also the settings that all the services share |
+| `base/` | One folder per service, with its settings |
 | `overlays/` | Network, Java truststore, SWIFT storage and OpenShift |
 | `examples/` | Files for the registry, storage classes, network, TLS and node taints |
 | `images/solr/` | Files to build the Solr image |
