@@ -1,0 +1,28 @@
+# Only for a separate namespace: removes the SAS data PVC from the Solr import.
+# The import then logs only to the pod output.
+apiVersion: builtin
+kind: PatchTransformer
+metadata:
+  name: aml-screening-solr-import-remove-data-pvc
+patch: |-
+  apiVersion: batch/v1
+  kind: CronJob
+  metadata:
+    name: aml-screening-solr-import
+  spec:
+    jobTemplate:
+      spec:
+        template:
+          spec:
+            containers:
+            - name: solr-import
+              volumeMounts:
+              - mountPath: /data/insight
+                $patch: delete
+            volumes:
+            - name: data-access
+              $patch: delete
+target:
+  group: batch
+  kind: CronJob
+  name: aml-screening-solr-import

@@ -68,4 +68,4 @@ spec:
               defaultMode: 0555
           - name: data-access
             persistentVolumeClaim:
-              claimName: "{{ DATA_ACCESS_PVC_NAME }}"
+              claimName: SAS_DATA_PVC_NAME

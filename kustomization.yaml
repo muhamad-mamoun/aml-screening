@@ -17,6 +17,7 @@ resources:
 transformers:
 - overlays/truststore/truststore-transformer.yaml
 - examples/registry/mirror.yaml
+- examples/storage/solr-import-data-pvc-transformer.yaml
 - examples/storage/rwo-storageclass-transformer.yaml
 - examples/storage/rwx-storageclass-transformer.yaml
 
