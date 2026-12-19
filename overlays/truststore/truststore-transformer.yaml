@@ -20,18 +20,45 @@ patch: |-
           - |
             set -eu
             cat "$JAVA_HOME/lib/security/cacerts" > /truststore/cacerts
-            count=0
+            echo "Creating the Java truststore from the standard CAs"
+            added=0
             for file in /trusted-certificates/*; do
+              [ -f "$file" ] || continue
               name=$(basename "$file")
+              if [ "$name" = sas-viya-ca-certificate-secret.crt ]; then
+                origin="secret sas-viya-ca-certificate-secret (SAS Viya CA)"
+              else
+                origin="configuration/tls-certificates/$name"
+              fi
+              echo ""
+              echo "From $origin:"
               awk -v dir=/tmp -v name="$name" '/-----BEGIN CERTIFICATE-----/{n++; out=sprintf("%s/%s-%d.pem", dir, name, n)} n{print > out} /-----END CERTIFICATE-----/{close(out)}' "$file"
+              found=0
               for pem in /tmp/"$name"-*.pem; do
-                [ -f "$pem" ] || { echo "No certificate found in $name"; exit 1; }
-                alias=$(basename "$pem" .pem)
-                keytool -importcert -noprompt -trustcacerts -alias "aml-$alias" -file "$pem" -keystore /truststore/cacerts -storepass changeit
-                count=$((count + 1))
+                [ -f "$pem" ] || continue
+                found=$((found + 1))
+                if ! keytool -importcert -noprompt -trustcacerts -alias "aml-$(basename "$pem" .pem)" -file "$pem" -keystore /truststore/cacerts -storepass changeit >/tmp/keytool.log 2>&1; then
+                  echo "  ERROR: certificate $found is not valid:"
+                  sed 's/^/    /' /tmp/keytool.log
+                  exit 1
+                fi
+                details=$(keytool -printcert -file "$pem")
+                owner=$(printf '%s\n' "$details" | sed -n 's/^Owner: //p' | head -n 1)
+                expiry=$(printf '%s\n' "$details" | sed -n 's/^Valid from: .* until: //p' | head -n 1)
+                echo "  Added: $owner"
+                echo "         valid until $expiry"
+                added=$((added + 1))
               done
+              [ "$found" -gt 0 ] || echo "  WARNING: no certificate found, file skipped"
             done
-            echo "Imported $count certificates"
+            echo ""
+            if [ "$added" -eq 0 ]; then
+              echo "No certificates added: the services trust only the standard CAs."
+              echo "If they call a server with a private CA, add it to configuration/tls-certificates/."
+            else
+              [ "$added" -eq 1 ] && word=certificate || word=certificates
+              echo "Done: $added $word added to the standard CAs"
+            fi
           resources:
             requests:
               cpu: 50m
@@ -53,8 +80,16 @@ patch: |-
             medium: Memory
             sizeLimit: 16Mi
         - name: trusted-certificates
-          configMap:
-            name: aml-screening-trusted-certificates
+          projected:
+            sources:
+            - configMap:
+                name: aml-screening-trusted-certificates
+            - secret:
+                name: sas-viya-ca-certificate-secret
+                items:
+                - key: ca.crt
+                  path: sas-viya-ca-certificate-secret.crt
+                optional: true
 target:
   kind: Deployment
 ---

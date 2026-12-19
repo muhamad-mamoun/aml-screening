@@ -8,7 +8,7 @@ patch: |-
     value:
     - hosts:
       - "{{ INGRESS_HOSTNAME }}"
-      secretName: "{{ INGRESS_CERTIFICATE_SECRET_NAME }}"
+      secretName: sas-ingress-certificate
 target:
   group: networking.k8s.io
   kind: Ingress

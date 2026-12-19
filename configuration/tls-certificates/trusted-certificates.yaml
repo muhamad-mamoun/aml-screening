@@ -1,0 +1,26 @@
+# Certificates trusted by the AML Screening services
+#
+# The services already trust the standard public CAs. Add here any other certificate they must trust,
+# for example:
+#   - the CA that signed the SAS Viya hostname certificate, when AML Screening runs in a separate namespace.
+#     In the SAS Viya namespace it is read from the secret sas-viya-ca-certificate-secret automatically.
+#   - the CA of the disposition feedback callback URL, or of any other HTTPS server the services call.
+#
+# To add certificates:
+#   1. Put the files in this directory, configuration/tls-certificates/, in PEM format.
+#      A file can hold several certificates. Never put private keys here.
+#   2. Replace "files: []" with a list of the files, one per line, written as tls-certificates/<file name>.
+#      Each file needs a different name. For example:
+#        files:
+#        - tls-certificates/sas-viya-ca.pem
+#        - tls-certificates/company-ca.pem
+#
+# With no files, the services trust the standard CAs, plus the SAS Viya CA in the SAS Viya namespace.
+apiVersion: builtin
+kind: ConfigMapGenerator
+metadata:
+  name: aml-screening-trusted-certificates
+options:
+  labels:
+    app.kubernetes.io/name: aml-screening-trusted-certificates
+files: []

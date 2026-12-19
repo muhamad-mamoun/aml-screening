@@ -5,7 +5,7 @@ metadata:
 patch: |-
   - op: add
     path: /metadata/annotations/cert-utils-operator.redhat-cop.io~1certs-from-secret
-    value: "{{ INGRESS_CERTIFICATE_SECRET_NAME }}"
+    value: sas-ingress-certificate
 target:
   group: route.openshift.io
   kind: Route

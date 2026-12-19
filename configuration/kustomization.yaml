@@ -55,13 +55,6 @@ configMapGenerator:
     labels:
       app.kubernetes.io/name: aml-screening-swift-notifier
 
-- name: aml-screening-trusted-certificates
-  files:
-  - trusted-certificates/sas-viya-ca.crt
-  options:
-    labels:
-      app.kubernetes.io/name: aml-screening-trusted-certificates
-
 secretGenerator:
 - name: aml-screening-common-secret
   files:
@@ -84,3 +77,6 @@ secretGenerator:
   options:
     labels:
       app.kubernetes.io/name: aml-screening-image-pull
+
+generators:
+- tls-certificates/trusted-certificates.yaml
