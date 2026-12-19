@@ -1,0 +1,8 @@
+{
+  "auths": {
+    "{{ IMAGE_REGISTRY_HOSTNAME }}": {
+      "username": "{{ IMAGE_REGISTRY_USERNAME }}",
+      "password": "{{ IMAGE_REGISTRY_PASSWORD }}"
+    }
+  }
+}

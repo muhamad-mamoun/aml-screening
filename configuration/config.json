@@ -1,8 +1,0 @@
-{
-  "auths": {
-    "{{ REGISTRY_HOSTNAME }}": {
-      "username": "{{ AML_SCREENING_REGISTRY_USERNAME }}",
-      "password": "{{ AML_SCREENING_REGISTRY_PASSWORD }}"
-    }
-  }
-}
