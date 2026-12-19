@@ -41,6 +41,11 @@ spec:
       - name: adhoc-notifier
         image: adhoc-notifier
         imagePullPolicy: IfNotPresent
+        envFrom:
+        - configMapRef:
+            name: aml-screening-config
+        - secretRef:
+            name: aml-screening-secret
         ports:
         - name: http
           containerPort: 8083
@@ -75,7 +80,7 @@ spec:
         volumeMounts:
         - name: config
           mountPath: /app/config/application-common.properties
-          subPath: common.secret.properties
+          subPath: common.properties
           readOnly: true
         - name: config
           mountPath: /app/config/application-adhoc-notifier.properties
@@ -85,7 +90,7 @@ spec:
       - name: config
         projected:
           sources:
-          - secret:
-              name: aml-screening-common-secret
+          - configMap:
+              name: aml-screening-common-config
           - configMap:
               name: aml-screening-adhoc-notifier-config

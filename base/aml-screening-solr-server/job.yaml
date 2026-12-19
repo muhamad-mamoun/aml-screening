@@ -38,9 +38,11 @@ spec:
         - /opt/solr/amlhome/bin/solr-initialization.sh
         envFrom:
         - configMapRef:
+            name: aml-screening-config
+        - configMapRef:
             name: aml-screening-solr-initialization-config
         - secretRef:
-            name: aml-screening-solr-server-secret
+            name: aml-screening-secret
         resources:
           requests:
             cpu: 100m

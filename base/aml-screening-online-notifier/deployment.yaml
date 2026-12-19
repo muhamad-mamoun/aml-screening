@@ -41,6 +41,11 @@ spec:
       - name: online-notifier
         image: online-notifier
         imagePullPolicy: IfNotPresent
+        envFrom:
+        - configMapRef:
+            name: aml-screening-config
+        - secretRef:
+            name: aml-screening-secret
         ports:
         - name: http
           containerPort: 8183
@@ -75,7 +80,7 @@ spec:
         volumeMounts:
         - name: config
           mountPath: /app/config/application-common.properties
-          subPath: common.secret.properties
+          subPath: common.properties
           readOnly: true
         - name: config
           mountPath: /app/config/application-online-notifier.properties
@@ -85,7 +90,7 @@ spec:
       - name: config
         projected:
           sources:
-          - secret:
-              name: aml-screening-common-secret
+          - configMap:
+              name: aml-screening-common-config
           - configMap:
               name: aml-screening-online-notifier-config
