@@ -1,0 +1,41 @@
+apiVersion: builtin
+kind: ReplacementTransformer
+metadata:
+  name: aml-screening-route-tls-certificate-files
+replacements:
+- source:
+    kind: ConfigMap
+    name: aml-screening-route-tls-certificate-files
+    fieldPath: data.certificate
+  targets:
+  - select:
+      group: route.openshift.io
+      kind: Route
+    fieldPaths:
+    - spec.tls.certificate
+    options:
+      create: true
+- source:
+    kind: ConfigMap
+    name: aml-screening-route-tls-certificate-files
+    fieldPath: data.key
+  targets:
+  - select:
+      group: route.openshift.io
+      kind: Route
+    fieldPaths:
+    - spec.tls.key
+    options:
+      create: true
+- source:
+    kind: ConfigMap
+    name: aml-screening-route-tls-certificate-files
+    fieldPath: data.caCertificate
+  targets:
+  - select:
+      group: route.openshift.io
+      kind: Route
+    fieldPaths:
+    - spec.tls.caCertificate
+    options:
+      create: true

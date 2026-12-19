@@ -1,0 +1,16 @@
+# Reads the certificate files for the routes. Used only during the build: it is not deployed.
+# Put the files in configuration/tls-certificates/route/, in PEM format:
+#   tls.crt  certificate of the SAS Viya hostname, followed by its intermediate CAs
+#   tls.key  its private key
+#   ca.crt   the CA chain
+apiVersion: builtin
+kind: ConfigMapGenerator
+metadata:
+  name: aml-screening-route-tls-certificate-files
+options:
+  annotations:
+    config.kubernetes.io/local-config: "true"
+files:
+- certificate=configuration/tls-certificates/route/tls.crt
+- key=configuration/tls-certificates/route/tls.key
+- caCertificate=configuration/tls-certificates/route/ca.crt
