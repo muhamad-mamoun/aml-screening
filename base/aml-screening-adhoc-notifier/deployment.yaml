@@ -37,6 +37,9 @@ spec:
                 - aml-screening
       imagePullSecrets:
       - name: aml-screening-image-pull-secret
+      initContainers:
+      - name: truststore
+        image: adhoc-notifier
       containers:
       - name: adhoc-notifier
         image: adhoc-notifier

@@ -37,6 +37,9 @@ spec:
                 - aml-screening
       imagePullSecrets:
       - name: aml-screening-image-pull-secret
+      initContainers:
+      - name: truststore
+        image: online-notifier
       containers:
       - name: online-notifier
         image: online-notifier

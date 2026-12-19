@@ -37,6 +37,9 @@ spec:
                 - aml-screening
       imagePullSecrets:
       - name: aml-screening-image-pull-secret
+      initContainers:
+      - name: truststore
+        image: batch-screening
       containers:
       - name: batch-screening
         image: batch-screening
