@@ -38,6 +38,41 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       imagePullSecrets:
       - name: aml-screening-image-pull-secret
+      initContainers:
+      - name: wait-for-zookeeper
+        image: solr-server
+        imagePullPolicy: IfNotPresent
+        command:
+        - /bin/bash
+        - -c
+        - |
+          # Solr gives up after 30 seconds without ZooKeeper and does not recover
+          # Format: <time> <level> [<component>] <message>
+          log() {
+            printf '%s %-5s [wait-for-zookeeper] %s\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" "$1" "$2"
+          }
+          log INFO "Waiting for ZooKeeper at $ZK_HOST"
+          tries=0
+          until timeout 5 bash -c 'exec 3<>"/dev/tcp/${ZK_HOST%:*}/${ZK_HOST##*:}"' 2>/dev/null; do
+            tries=$((tries + 1))
+            if [ $((tries % 6)) -eq 0 ]; then
+              log WARN "ZooKeeper is not ready after ${SECONDS}s, still waiting"
+            fi
+            sleep 5
+          done
+          log INFO "ZooKeeper is ready"
+        envFrom:
+        - configMapRef:
+            name: aml-screening-solr-server-config
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
       containers:
       - name: solr-server
         image: solr-server
@@ -60,16 +95,18 @@ spec:
             cpu: 2
             memory: 4Gi
         startupProbe:
-          tcpSocket:
+          httpGet:
+            path: /solr/admin/info/system
             port: http
           periodSeconds: 10
-          timeoutSeconds: 2
+          timeoutSeconds: 5
           failureThreshold: 30
         readinessProbe:
-          tcpSocket:
+          httpGet:
+            path: /solr/admin/info/system
             port: http
           periodSeconds: 10
-          timeoutSeconds: 2
+          timeoutSeconds: 5
           failureThreshold: 3
         livenessProbe:
           tcpSocket:

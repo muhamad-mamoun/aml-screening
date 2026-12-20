@@ -699,7 +699,8 @@ kubectl -n <namespace> rollout restart deployment -l app.kubernetes.io/part-of=a
 |---|---|---|
 | Pod stays `Pending` | Wrong storage class or PVC name, node taint, or not enough CPU or memory | Run `kubectl -n <namespace> describe pod <pod>` and read the events |
 | Pod shows `ImagePullBackOff` | Wrong image name, tag or registry login | Check `examples/registry/mirror.yaml`, and the login in `configuration/docker.config.json` |
-| Pod fails at `Init` | Invalid certificate file | Run `kubectl -n <namespace> logs <pod> -c truststore`, then correct the file from step 6 |
+| Solr pod stays at `Init` | ZooKeeper is not ready | Check the pod `aml-screening-zookeeper-server-0` and its log. Solr starts by itself when ZooKeeper is ready |
+| Pod of a service fails at `Init` | Invalid certificate file | Run `kubectl -n <namespace> logs <pod> -c truststore`, then correct the file from step 6 |
 | Service log shows `Could not resolve placeholder` | A value is missing from `config.properties` or `config.secret.properties` | Add the value that the message names, then [apply the change](#apply-a-change) |
 | Service cannot connect or log in to SAS Viya | Hostname does not resolve in the cluster, untrusted certificate, or wrong user or password | Check the service log, then steps 3, 4 and 6 |
 | Public path returns `404` with Contour | The root proxy does not include the services | Check step 7 or 11 |
