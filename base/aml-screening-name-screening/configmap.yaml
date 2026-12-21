@@ -14,3 +14,4 @@ data:
     online-screening.executor.max-pool-size=50
     online-screening.executor.queue-capacity=200
     online-screening.executor.thread-name-prefix=online-screening-
+    spring.security.oauth2.resourceserver.jwt.jwk-set-uri=https://${SAS_VIYA_HOSTNAME}/SASLogon/token_keys
